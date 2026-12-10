@@ -66,7 +66,16 @@ RECIPES = {
         # the same in every run: ModuleSystem's own 44.5 MB never used (38 of it), and ゲームグラフィックス -24 MB (CreateModelScene
         # takes all it has left and had 31.4 MB never used). The heap and the memory beside it stay as they were. Run in the
         # emulator with the console's memory and the user's save: the scene loads, ModuleSystem keeps 8.5 MB, CreateModelScene 7.4.
-        table=dict(told=7026, sizes={'TextureHeap': 1048576, 'ゲームグラフィックス': 1479680, 'Actor': 352256, 'ActorInstanceHeap': 268288, 'Foliage': 174080}),
+        # 2026-12-11 (console, the table above: the same failed load and abort, after 3 minutes, not 28): ゲームグラフィックス -24 MB
+        # was wrong. CreateModelScene's 31.4 MB was "free at every reading", but allocs.txt (19:30) has a 32 MB request of it met
+        # when its largest free block was 32.0 MB: between readings it is all used. Put back. And the texture pool: allocs.txt has
+        # its one block (1056.7 MB) with 10.3 MB of pages never written after 7 minutes; the game's own is 2400 MB, and missing
+        # textures, the rainbow glare, missing models and a load that fails fit a pool at its end, gone after a reload. +400 MB
+        # for it from beside the heap (told 7026 -> 7426): what the game maps there is a cache that keeps 128 MB of the process
+        # free whatever it has (every console run), so it is the one that can give. The actors' heap keeps ModuleSystem's 38 MB
+        # (238 MB). In the emulator with the console's memory and the user's save: the scene loads; the mappings refused beside
+        # the heap come in one burst at the save's load (378, 156 before) and stop; CreateModelScene 31.4 MB free again.
+        table=dict(told=7426, sizes={'TextureHeap': 1458176, 'ゲームグラフィックス': 1913856, 'Actor': 327680, 'ActorInstanceHeap': 243712, 'Foliage': 174080}),
         proven=True,
         # two pools whose sizes are numbers in the code (allocs.txt: who asked, how much of it was ever taken or written)
         words=[(0x2C00934, movz(0, 248 << 20), movz(0, 168 << 20), 'the foliage pool ("Foliage Scene Heap"): 248 -> 168 MB'),
@@ -81,7 +90,8 @@ RECIPES = {
         # none said after). It stuttered: in most stretches of 256 pictures a wait of 45 ms or more. allocs is taken away (the
         # table is settled); nowait (loader of 19:41): the game's threads don't wait for the card when they log, which they did
         # at each texture of a new size (its resolution changes as it plays, 133 lines in seven minutes).
-        files={'nowait': b''},
+        # allocs (2026-12-11): each heap request refused, and how much of the texture pool was ever written, for the next run.
+        files={'nowait': b'', 'allocs': b''},
         deep='oot'),
     '040074a01bf12000': dict(   # Donkey Kong Bananza
         # its heap is all it is told of, cut into Stationed > Sequence > Scene > SubScene; a stage's SubScene is made at its table
@@ -119,7 +129,11 @@ RECIPES = {
                    note='made on the PC from the runs of 2026-12-10 (evening): the stage\'s scene heap needs 2412 MB at the opening and had '
                         '2300; 180 MB more from heaps the readings show unused from the title through the stage load: GSys 306 -> 256, '
                         'StationedResource 360 -> 340, StationedLayoutResource 300 -> 280, LocalizeResource 41 -> 31, VoxelSystem 100 -> 80, '
-                        'PlayerResource 360 -> 340 MB; told 6128 -> 6168 MB (67 MB were free beside the heap)')),
+                        'PlayerResource 360 -> 340 MB; told 6128 -> 6168 MB (67 MB were free beside the heap)'),
+        # 2026-12-11: with this trial the console got further (seven more worker threads, the stage's set-up) and still ended,
+        # some 45-55 s in, while the emulator with the same table and heap ran 280 s past it. The last heaps.txt was from the
+        # title (written every 10 s): heapsoften has it written every second for five minutes, so the next one is from the end.
+        files={'heapsoften': b''}),
     '040057c02159a000': dict(proven=True),   # Nintendo Switch 2 Welcome Tour: its bezel patch runs on the console (2026-12-09)
     # Hollow Knight: Silksong: the sound patch with the output's sample format (two more words) ran on the console and held 90 s
     # (log: "the changes of exefs_patches have held (90 s): they stay"); the user: "silksong okay now, audio okay" (2026-12-10 evening).
@@ -428,7 +442,7 @@ def plan_bezel(g, plan, a):
 
 
 # ---------------------------------------------------------------- the card folder
-OURS = ('told', 'heap-less', 'fit-next.zs', 'fit-next.txt', 'fit-state.txt', 'fit-before.zs', 'patch-trial', 'allocs', 'opens', 'heapsay', 'nowait')   # (files of a folder this script puts or takes away)
+OURS = ('told', 'heap-less', 'fit-next.zs', 'fit-next.txt', 'fit-state.txt', 'fit-before.zs', 'patch-trial', 'allocs', 'opens', 'heapsay', 'nowait', 'heapsoften')   # (files of a folder this script puts or takes away)
 
 
 def keep(folder, paths):

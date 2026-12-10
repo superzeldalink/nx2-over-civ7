@@ -265,3 +265,21 @@ place. The same place both times: **the table is not what stops it.**
 - LayeredFS gives nothing for loading these games: the loader already serves every file of the NUP, and no failure was about
   files.
 - nx2-flow was reported to crash at its first start after a boot and work from the second (2026-12-09). No log of it; open.
+
+## The night round of 2026-12-10/11 (setup of 23:18, console)
+
+- **OoT, table with ActorInstanceHeap 262 MB and ゲームグラフィックス −24 MB:** the same abort (a load's handle in state 4,
+  main+3b37c08 → main+34fc280), after 3 minutes instead of 28. **(console)** CreateModelScene's 31.4 MB "free at every reading"
+  was not spare: allocs.txt of 19:30 has a 32 MB request of it met when its largest free block was 32.0 MB. Readings once a
+  second miss what is taken and given back between them; "free least" is not the peak. **(console)**
+- **OoT's texture pool is used to its end:** its one block (1056.7 MB) had 10.3 MB of pages never written after 7 minutes
+  (allocs.txt, 19:30). No heap of the common kind refused anything in that run (the missing sword's), and no mapping was refused
+  in the gem run: what went missing came from somewhere the reader can't see into, and the pool is it **(inferred)**.
+- **The ~540 MB "lost" beside OoT's heap was a counting artifact:** the loader adds and subtracts each Map/UnmapPhysicalMemory's
+  whole size, and the game maps and unmaps ranges that are partly mapped. The kernel's free figure stayed at ~130 MB all along.
+- **Staged (00:4x):** OoT told 7026 → 7426 (the cache beside the heap 1971 → 1571 MB; it keeps 128 MB free whatever it has),
+  TextureHeap 1024 → 1424 MB, ゲームグラフィックス put back (CreateModelScene 31.4 MB free), ActorInstanceHeap 238 MB, `allocs`
+  on. Emulator, console memory, the user's save: the scene loads, 378 mappings refused in one burst at the save's load, then none.
+- **Bananza with the 180 MB trial:** further than before (threads 92–98, the stage's set-up, the code the emulator faulted in),
+  then the end some 45–55 s in; the emulator with the same table and heap ran 280 s past it. The last heaps.txt was the
+  title's. The loader's `<folder>/heapsoften` (new) writes heaps.txt at every look for five minutes; staged for Bananza.
