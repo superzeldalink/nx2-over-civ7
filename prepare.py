@@ -49,18 +49,14 @@ def movz(reg, value):
 RECIPES = {
     '0400486024dec000': dict(   # The Legend of Zelda: Ocarina of Time
         build='E0F3CCFAF50065AE4EA01EB5AEB13B1A45DA3348',
-        # the table that ran on the console (2026-12-10 08:18: boots, loads a save, then black: one file of 19.8 MB is refused with
-        # 14 MB free; 2342 MB beside the heap, all of it mapped) ...
-        table=dict(told=6654, sizes={'TextureHeap': 655360, 'ゲームグラフィックス': 1192960, 'Actor': 220160, 'ActorInstanceHeap': 136192, 'Foliage': 174080}),
-        # ... the one before it, which the loader takes back to (what is on the card as fit-before.zs) ...
-        before=dict(told=6998, sizes={'TextureHeap': 655360, 'ゲームグラフィックス': 1463296, 'Actor': 220160, 'ActorInstanceHeap': 136192}),
-        # ... and the next to try, 80 MB more beside the heap: the depth texture below made 18 MB (it was 72, all zeros with the
-        # title drawn) leaves the heap it is taken from (CreateModelScene, all that ゲームグラフィックス has left) 54 MB more, which
-        # had 57 MB free through the whole run: 80 MB are taken from ゲームグラフィックス, 31 MB stay free there. Table and words
-        # go together.
-        trial=dict(told=6574, sizes={'ゲームグラフィックス': 1111040}, looks=60, was_looks=60,
-                   note='made on the PC from the run of 2026-12-10 08:18 (heaps.txt, allocs.txt, the log): the game was short of one file of 19.8 MB; '
-                        'the depth texture 6144 -> 3072 (72 -> 18 MB, in exefs_patches) and 80 MB less for the models heap, which had 57 MB free'),
+        # The table that is in place on the console since the second round of 2026-12-10 (the third made for it): with it and the
+        # words below no mapping is refused any more (128 MB of the 2420 MB beside the heap stay free after a save is loaded).
+        # The screen is black after the save all the same: that is not memory. No table on trial here now, and the words are
+        # taken as proven for what they were made for, so that short starts while the black screen is looked into don't take
+        # them back (deleting the trial's files on the card ends it: fit-state.txt, fit-before.zs, patch-trial).
+        # Before it: told 6654 with ゲームグラフィックス 1192960 (one file of 19.8 MB refused), told 6998 with 1463296.
+        table=dict(told=6574, sizes={'TextureHeap': 655360, 'ゲームグラフィックス': 1111040, 'Actor': 220160, 'ActorInstanceHeap': 136192, 'Foliage': 174080}),
+        proven=True,
         # two pools whose sizes are numbers in the code (allocs.txt: who asked, how much of it was ever taken or written)
         words=[(0x2C00934, movz(0, 248 << 20), movz(0, 168 << 20), 'the foliage pool ("Foliage Scene Heap"): 248 -> 168 MB'),
                (0x344D78, movz(3, 12288), movz(3, 3072), 'a texture of 12288 by 12288 (288 MB, all zeros): its side 3072 (18 MB)'),
@@ -80,17 +76,20 @@ RECIPES = {
         # GSys is taken from directly): GSys 280 MB of 506 never written, StationedResource 121 MB of 440. Not taken, though
         # unused in that run: VoxelSystem (its inner heap is 157.5 of 160 MB by a size the table doesn't show, and what a stage
         # with dug ground asks of it was not seen) and SequenceResource (20 MB, of the stage's).
-        table=dict(told=6130, sizes={'SubScene': 1536000}),
-        trial=dict(told=6130, sizes={'SubScene': 1638400, 'GSys': 333824, 'StationedResource': 389120},
+        # 2026-12-10, second round (the table above was refused by the loader, so the run was the 1500 MB one again, read whole
+        # this time): VoxelSceneHeap had 224 MB free of 1500 at the end (184 at the least) and is asked for a 450 MB block: it
+        # needs 1766 MB. The scene heap outside it had 36 MB free of 462. The process has 6192 MB since the loader's reader grew:
+        # told 6128.
+        table=dict(told=6128, sizes={'SubScene': 1536000}),
+        trial=dict(told=6128, sizes={'SubScene': 1812480, 'GSys': 313344, 'StationedResource': 368640},
                    looks=100, was_looks=40,
-                   note='made on the PC from the run of 2026-12-10 08:33: the stage needs SubScene 1580 MB at least (emulated: its pools and a 450 MB '
-                        'block); GSys 506 -> 326 and StationedResource 440 -> 380 MB (280 and 121 MB of them were never written in that run) '
-                        'give the scene heap 240 MB more: 2202 MB')),
+                   note='made on the PC from the runs of 2026-12-10: the stage\'s voxel heap needs 1766 MB (1316 MB taken at the most, and a 450 MB '
+                        'block): SubScene 1770; GSys 506 -> 306 and StationedResource 440 -> 360 MB (280 and 121 MB of them free at every look) '
+                        'give the scene heap 2240 MB, 470 MB of it outside the voxel heap (462 before, 36 MB of that free)')),
     '040057c02159a000': dict(proven=True),   # Nintendo Switch 2 Welcome Tour: its bezel patch runs on the console (2026-12-09)
-    # Hollow Knight: Silksong: its two patches (FMOD's output, the movie clock) ran 90 s on the console and held (2026-12-10 08:25):
-    # the console took patch-trial away, and a new one from here would only start that trial over. Take this line away when
-    # a patch is added or changed for it: a new one has not run.
-    '040013c00e930000': dict(proven=True),
+    # (Hollow Knight: Silksong was here as proven, for its two patches of 2026-12-10 08:25. Since then the sound patch has two more
+    # words, the output's sample format, that have not run on a console: on trial again. Put `'040013c00e930000': dict(proven=True)`
+    # back once a console has run them 90 s.)
 }
 
 
@@ -268,13 +267,35 @@ def plan_heaps(g, plan, tables, a):
             plan.say('main+%-7x %08x -> %08x   %s' % (at, old, new, what))
         if hunks:
             plan.files['exefs_patches/%s.ips' % build] = ips.build(hunks)
-            plan.trial_patches = True
+            plan.trial_patches = not recipe.get('proven')
             plan.checks.append(('ips', 'exefs_patches', [(at, old, new) for at, old, new, what in recipe['words']]))
     for n, body in recipe.get('files', {}).items(): plan.files[n] = body
 
 
 # ---------------------------------------------------------------- Unity, its sound and its movies
 FMOD_DEFAULT = struct.pack('<4I', 0x528004A8, 0xB9000008, 0x2A1F03E0, 0xD65F03C0)   # mov w8, #0x25; str w8, [x0]; mov w0, wzr; ret
+
+
+# The start-up function of FMOD's output for a Switch game's SDK ("FMOD NX Output"), by its first words: ldr w8, [x5]; mov w9, #4;
+# mov x2, x6; mov x19, x0; mov x1, x3. x5 is the address of the engine's own sample format (System::init passes it so, for an output to
+# say what it plays). This output opens the console's AudioOut for 16-bit samples and sizes its buffers for them, but only keeps the
+# format it is given (in a field nothing reads) and never says its own: Unity leaves the engine's default in place, 32-bit float, and the
+# mixer then writes float samples, twice the bytes, into buffers played as 16-bit: noise (a console, 2026-12-10). The change: the
+# output says 16-bit (2) through that address, with the two instructions that kept the value.
+FMOD_NX_INIT = struct.pack('<5I', 0xB94000A8, 0x52800089, 0xAA0603E2, 0xAA0003F3, 0xAA0303E1)
+
+
+def fmod_nx_format(code):
+    """-> [(offset, old word, new word)] x 2, or None if the function isn't there just once in the shape expected"""
+    hits = [m.start() for m in re.finditer(re.escape(FMOD_NX_INIT), code) if m.start() % 4 == 0]
+    if len(hits) != 1: return None
+    at = hits[0]
+    w = struct.unpack_from('<16I', code, at)
+    keeps = [k for k in range(5, 16) if w[k] & 0xFFC003FF == 0xB9000008]          # str w8, [x0, #imm]
+    ends = [k for k in range(5, 16) if w[k] & 0xFC000000 == 0x94000000]           # bl
+    touched = [k for k in range(1, 16) if w[k] & 0x1F == 5 and w[k] & 0x7F200000 in (0x2A000000, 0x11000000, 0x52800000)]   # (x5 written: not expected)
+    if len(keeps) != 1 or not ends or keeps[0] > ends[0] or touched: return None
+    return [(at, w[0], movz(8, 2)), (at + keeps[0] * 4, w[keeps[0]], 0xB90000A8)]   # mov w8, #2 ... str w8, [x5]
 
 
 def adrp_page(word, at):
@@ -324,10 +345,16 @@ def plan_unity(g, plan, a):
     clock = video_clock(code)
     if sound:
         at = hits[0]
-        plan.files['exefs_patches/audio-nx-output/%s.ips' % build] = ips.build([(at, struct.pack('<I', movz(8, 0x24)))])
+        words = [(at, movz(8, 0x25), movz(8, 0x24))]
         plan.say('main+%-7x %08x -> %08x   its sound output: the kind a Switch game\'s SDK calls make ("FMOD NX Output"), not the one that lists devices '
-                 'through a service this process isn\'t given' % (at, movz(8, 0x25), movz(8, 0x24)))
-        plan.checks.append(('ips', 'exefs_patches/audio-nx-output', [(at, movz(8, 0x25), movz(8, 0x24))]))
+                 'through a service this process isn\'t given' % words[0])
+        fmt = fmod_nx_format(code)
+        if fmt:
+            words += fmt
+            for w in fmt: plan.say('main+%-7x %08x -> %08x   that output says what it plays, 16-bit samples: the engine\'s mixer wrote 32-bit float into its 16-bit buffers' % w)
+        else: plan.unknown.append('the start-up function of the "FMOD NX Output" was not found in the shape expected: the mixer\'s sample format is left as it is (noise, if it is float)')
+        plan.files['exefs_patches/audio-nx-output/%s.ips' % build] = ips.build(sorted((o, struct.pack('<I', new)) for o, old, new in words))
+        plan.checks.append(('ips', 'exefs_patches/audio-nx-output', words))
     else:
         plan.unknown.append('the function that names its sound output was not found as expected (%d places): its sound is left as it is' % len(hits))
     if clock:
@@ -445,6 +472,25 @@ def loader_reads(sub, build, image_path, text, work):
         return None
 
 
+def loader_start(folder, rel, work):
+    """-> (what the loader's fit.c says at a start over a copy of the folder, the table in the copy's mods folder after it), or (None, None)"""
+    runtime = os.path.join(HERE, '..', 'nx2-flow', 'loader', 'runtime')
+    emu = os.path.join(HERE, 'emu')
+    os.makedirs(work, exist_ok=True)
+    prog = os.path.join(work, 'fittest')
+    built = subprocess.run(['gcc', '-O1', '-g', '-w', '-DNX2_LOADER', '-I' + os.path.join(emu, 'stubs'), '-I' + emu, '-I' + runtime, '-o', prog,
+                            os.path.join(emu, 'fittest.c'), os.path.join(runtime, 'fit.c')], capture_output=True)
+    if built.returncode: return None, None
+    copy = os.path.join(work, 'start-' + os.path.basename(folder))
+    shutil.rmtree(copy, ignore_errors=True)
+    shutil.copytree(folder, copy, ignore=shutil.ignore_patterns('save', 'saves'))
+    run = subprocess.run([prog, 'start', os.path.join(copy, 'mods')], capture_output=True, env=dict(os.environ, NX2_FOLDER=copy), cwd=work, timeout=60)
+    try: after = open(os.path.join(copy, 'mods', *rel.split('/')), 'rb').read()
+    except OSError: after = None
+    shutil.rmtree(copy, ignore_errors=True)
+    return (run.stdout + run.stderr).decode('utf-8', 'replace'), after
+
+
 def check(g, plan, folder, a, work):
     """-> (lines of what holds, lines of what doesn't)"""
     good, bad = [], []
@@ -492,7 +538,15 @@ def check(g, plan, folder, a, work):
             ok = (note['zs'] == '%d %x' % (len(nxt), fnv(nxt)) and note['over'] == '1 %d %x' % (len(was), fnv(was)) and note['told-was'] == '%d 3' % told_now
                   and 'status held' in state and 'put %d %x %d' % (len(was), fnv(was), told_now) in state)
             if not ok: bad.append('the table to try next is not one the loader would take (its sums or the figure told don\'t match what is in place)')
-            else: good.append('the table to try next: its sums and the figure told match what is in place, so the loader takes it and keeps the way back')
+            else: good.append('the table to try next: its sums and the figure told match what is in place')
+            # ... and the loader's own code (fit.c, the file itself, built for the PC) run over a copy of the folder, as a start does:
+            # it has to put the table in place. (2026-12-10: a table with the figure told unchanged passed the lines above and was
+            # refused on the console by a rule of fit.c they didn't know.)
+            said, after = loader_start(folder, rel, work)
+            if said is None: bad.append('the loader\'s own start code could not be built or run on the PC (gcc, nx2-flow/loader/runtime/fit.c): the trial is unchecked')
+            elif 'is put in place' not in said or after != nxt:
+                bad.append('the loader\'s own start code does NOT take the table to try next: it says: %s' % (said.strip().split('\n')[0][:200] or 'nothing'))
+            else: good.append('the loader\'s own start code (fit.c, run on the PC over a copy of the folder) puts the table to try next in place')
             if less is not None:
                 heap = (t['told'] & ~1) - less
                 fixed = sum(kb for kb, parent in heapdef.table(zs.unpack(nxt)).values() if not parent and kb and kb > 0) >> 10
