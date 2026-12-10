@@ -59,7 +59,14 @@ RECIPES = {
         # Not seen on the PC: anything after the first scene (the PC's software renderer stalls there), and a save being loaded.
         # The heap is told - 2802 = 4224 MB. Taken as proven, so that short starts don't take it back to the table before
         # (told 6574: TextureHeap 655360, ゲームグラフィックス 1111040, Actor 220160, ActorInstanceHeap 136192: black after loading).
-        table=dict(told=7026, sizes={'TextureHeap': 1048576, 'ゲームグラフィックス': 1504256, 'Actor': 288768, 'ActorInstanceHeap': 204800, 'Foliage': 174080}),
+        # 2026-12-10 night (console, 28 minutes from the forest through the Deku Tree to Gohma): actors went missing (a shop's
+        # seller, a Gold Skulltula's token, a Deku Scrub's nut), all back after a save and load, and the game ended itself at
+        # the Kokiri Emerald (a load's handle in state 4, failed, main+3b37c08 -> abort). ActorInstanceHeap held 114 MB of
+        # actors' heaps spread to its very end (200.0 MB): too broken up for a new one. Made 262 MB, paid for by room that was
+        # the same in every run: ModuleSystem's own 44.5 MB never used (38 of it), and ゲームグラフィックス -24 MB (CreateModelScene
+        # takes all it has left and had 31.4 MB never used). The heap and the memory beside it stay as they were. Run in the
+        # emulator with the console's memory and the user's save: the scene loads, ModuleSystem keeps 8.5 MB, CreateModelScene 7.4.
+        table=dict(told=7026, sizes={'TextureHeap': 1048576, 'ゲームグラフィックス': 1479680, 'Actor': 352256, 'ActorInstanceHeap': 268288, 'Foliage': 174080}),
         proven=True,
         # two pools whose sizes are numbers in the code (allocs.txt: who asked, how much of it was ever taken or written)
         words=[(0x2C00934, movz(0, 248 << 20), movz(0, 168 << 20), 'the foliage pool ("Foliage Scene Heap"): 248 -> 168 MB'),
