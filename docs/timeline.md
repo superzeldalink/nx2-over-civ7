@@ -74,3 +74,8 @@ Times are local. "Console" = a run on the Switch 2; everything else was done on 
 - 12:55–13:10: OoT's black screen read from the second round's files: not the movie, not memory; the loading fade of a load
   that doesn't end, the player's heap made and ended within seconds. Two switches in the loader (`opens`, `heapsay`) for
   one more run. Setup of 13:04.
+- 13:20–15:30: the user asks for an emulator. All Switch 2 emulators on GitHub are forks of Eglantine; Lichii taken and built
+  from source without sudo (12 minutes), with a Vulkan device computed by the processor (lavapipe) since this machine has no
+  graphics card. Run shut in a sandbox with no network. Ocarina of Time starts a new game and reaches the forest scene in
+  it; the loader's own reader of heaps reads the game's memory through the emulator's debug server (`docs/emulator.md`).
+
