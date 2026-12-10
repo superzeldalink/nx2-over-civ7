@@ -184,6 +184,8 @@ Marked **(console)** when seen in a log from the console, **(code)** when read f
   format 16-bit, 4096 bytes, buffers 8192 bytes apart. **(console)** The six buffers logged were all zeros (silence at 0 s
   and 12.8 s), so the float samples themselves were not seen. The change: two words, the output says 16-bit through that
   address. **(not run yet)**
+- **Corrected 2026-12-10 (emulator): the cut table IS why it is black; see `docs/emulator.md`, "Ocarina of Time's black
+  screen, on the PC". What follows is what the console showed, and its heading is wrong.**
 - **OoT: memory is not why it is black.** With the third table (told 6574) and the 3072 depth texture nothing is refused:
   2340 MB mapped beside the heap and 128 MB free after `slot_00/progress.sav`; 59 pictures a second; black for at least a
   minute. The game sets up `nn::movie` (MediaExtractor, a VideoDecoder) before the save is loaded, and has a MultimediaHeap

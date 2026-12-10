@@ -145,4 +145,5 @@ def main():
             o.write(b'no\n')
         o.flush()
 
-main()
+if __name__ == '__main__':
+    main()

@@ -70,3 +70,50 @@ Things that had to be found out:
   fixes the heap the game asks for at the console's size (`mov x19, #0xebc00000` at main+260bbe8: 3772 MB).
   What is not the same then: the memory beside the heap (plenty here), and everything the loader answers in the system's
   place on the console.
+
+## Ocarina of Time's black screen, on the PC (2026-12-10, 15:30–17:10)
+
+**Reproduced.** With the console's table of heaps, its four words and its heap size (3772 MB) put on as a mod, the game shows
+its logo and title, and after the press that starts a game it stays on black with the small loading icon: 14 screenshots alike
+from 214 s to 550 s, frames still shown. With the game's own table and all the memory the emulator gives, the forest is on the
+screen at about 152 s. So the cut table is why it is black, not the loader's services or files. **(emulator)**
+(`docs/findings.md` said "memory is not why it is black": no mapping was refused, but that was the wrong test.)
+
+An early sign, 30 s into a run (frame 312): how many heaps the game has, and how many actors' heaps are in ActorInstanceHeap.
+The game's own setup: 1970 heaps, 1021 actors' heaps (153.6 MB, reaching 180 MB into the 325 MB). The console's: about 1290 and 389
+(38 MB of 133).
+
+One change at a time, from the game's own setup (heap as the emulator makes it, 6860 MB), actors' heaps at frame 312:
+
+| change | actors' heaps |
+|---|---|
+| none | 1021 |
+| the console's four words only (full table) | 1021 (and the forest shows) |
+| Foliage 170 MB and the foliage word | 1021 |
+| the heap 712 MB smaller (ModuleSystem keeps 45 MB free, as on the console) | 1021 |
+| ActorInstanceHeap 133 MB (Actor 215) | 835: the heap is full (107 MB of heaps reaching 133.0 MB) |
+| TextureHeap 640 MB (ゲームグラフィックス 1429) | 663 (71 MB) |
+| the console's whole table and words, heap as is | 409 |
+
+So two cuts of the console's table each stop actors from being made: the texture pool (2400 -> 640 MB) and the actors' heap
+(325 -> 133 MB). The forest alone has 156 MB of actors' heaps reaching 184 MB. Not the cause: the foliage cut, the size of the
+heap as a whole, the four words by themselves.
+
+Tried and not enough (still black, about 390 to 660 actors' heaps): the console's table with ActorInstanceHeap back at 325 MB
+(heap 3964 MB); with it at 200 or 250 MB paid for by the texture pool (573, 523 MB); with CreateModelScene at 637 MB and
+ActorInstanceHeap 183 MB (heap 4092 MB). The table without the foliage word does not start at all (4 frames in 288 s): the pool
+of 248 MB does not fit in a Foliage heap of 170 MB.
+
+CreateModelScene is not short: the 270 MB it holds more with the game's own setup (606.1 against 336.1 MB) are the 12288 x 12288
+texture that the console's words make 3072 x 3072 (288 MB against 18 MB).
+
+**Not settled:** how large the texture pool has to be for the forest (between 640 and 2400 MB), and why the same 640 MB gives
+663 actors' heaps in one table and about 390 in another. Next: the pool at 900 and 1200 MB alone; the words with a 640 MB pool;
+and the emulator's own patches for this game (`src/core/file_sys/patch_manager.cpp`: "Texture Pool x2", "Max Resolution") name
+the words that set the pool and the resolution: a lower resolution may be what lets a small pool do.
+The console has 6192 MB in all, 2340 MB of it mapped beside the heap after a save: a pool much above 640 MB does not fit there
+unless something else gives. **No table for the console came out of this yet; the card setup is unchanged.**
+
+Tools of these trials: `emu/emutrial.sh` (one mod after another, a summary of each), `emusummary.py`, `blocks.py`
+(the blocks taken in one heap), `emumapped.py` (MB mapped in all and in the heap), and in `adhoc/emu-2026-12-10/`:
+`mkmod.py` (a mod from sizes, words and a heap size), `actors.py`, `across.py`, `cmp_heaps.py`.
