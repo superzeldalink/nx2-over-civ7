@@ -199,3 +199,17 @@ intro, get into the game, let it save, then start again and continue from that s
   `sdmc:/nx2-flow/<title>/save/` (`slot_00/progress.sav`, `caption.sav`, ...; `rom.c` `save_dir`, game.cfg `save=<slot>`
   for `saves/<slot>`). For the emulator it goes in `run/user/nand/user/save/0000000000000000/<profile>/0400486024DEC000/`.
   Loading it only needs the loading screen to pass, which the log shows (`3D TIC`) even when drawing crawls after it.
+
+## OoT's missing sword (2026-12-10, 20:00 on; unfinished)
+
+The user: the Kokiri Sword came out of the chest, shows in the pause menu, but Link has no sword model and can't swing.
+Console logs (loader of 19:41): the sword's actor heaps are there (`Weapon_Sword_Kokiri`, ~100 KB); no heap allocation failed
+(`couldnt 0`); 16–31 mappings beside the heap refused ~12 s after the save loaded, then the game kept ~120 MB free; the texture
+pool's heap (`agl::TextureDataMgr::InitializeHeap`, 1066 MB) is full. Suspect: the texture pool (1024 MB) — at full memory
+the title alone wrote 1043 MB of it, and a too-small pool makes things wait, not fail. Not proven.
+The user's save is now in the emulator's save folder (its own account.sav kept; the folder as it was is in the scratchpad
+`emu-oot/save-emu-before/`). With it: title → Continue → newest slot (7:49 pm, the chest) → Load; the scene loads (`3D TIC`),
+then lavapipe stalls, but `read_memory` still answers, so memtest can read the heaps (full memory: 1787 heaps, the sword's
+and sheath's heaps there). Next: the same with the console's table and memory (mod cC, `EDEN_NX2_APP_POOL_MIB=6339`), compare
+actors and the pool's written content (`blocks.py --written`), then a table with a larger pool.
+Stutter: the 19:41 loader fixed it on the console (waits of 100 ms or more: 1 in 70 stretches, before 30 in 44).
