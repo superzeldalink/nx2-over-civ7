@@ -1,0 +1,8 @@
+OoT, trial 3 (candidate A; all of it goes together: the table needs the patch)
+  trial: told 6574, sizes {'ゲームグラフィックス': 1111040, 'Foliage': 174080}   (TextureHeap 655360, Actor 220160, ActorInstanceHeap 136192 as in place)
+  words: (0x344D78, movz(3, 12288), movz(3, 3072)), (0xC30C24, movz(3, 12288), movz(3, 3072)), (0xC30C2C, movz(4, 12288), movz(4, 3072))
+         (0x2C00934 foliage pool 248 -> 168 MB: unchanged)
+  heap 3772 MB (3852 now), beside the heap 2422 MB (2342 now)
+candidate B (A and the dynamic texture pool; its evidence is weaker, see the report)
+  trial: told 6478, sizes as A and {'DynamicTextureAllocatorMem': 214016, 'Graphics': 762880}
+  heap 3676 MB, beside the heap 2518 MB
