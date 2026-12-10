@@ -162,7 +162,7 @@ made with `mkmod.py --told 6192` (the second word: what is taken off what the ga
 | the console's set-up now: pool 640, heap 3772 (told 6574) | 3772 + 2220, then 2482 | — | **3** (0x10801, the console's code), at 204 s | **no**: black from 169 s to the end (322 s) |
 
 The last row is the console's black screen on the PC, with the console's memory: the bench agrees with the console.
-**Staged (setup of 18:48): the third row** — `prepare.py`'s recipe for OoT, told 7026, TextureHeap 1048576, ゲームグラフィックス
+**Staged (setup of 18:48): the third row. It plays on the console (the user, 2026-12-10 evening).** — `prepare.py`'s recipe for OoT, told 7026, TextureHeap 1048576, ゲームグラフィックス
 1504256, Actor 288768, ActorInstanceHeap 204800, Foliage 174080 KB, the same four words; the card's table is byte for byte the
 one run here. Not seen on the PC: a save being loaded (the PC has no save of the user's; the runs start a new game), and
 anything after the first scene.

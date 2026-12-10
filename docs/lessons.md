@@ -85,7 +85,7 @@
 ## Open questions
 
 - Why the games are quiet (see findings.md; the next log has the `[audio]` lines).
-- Whether OoT's new table (texture pool 1024 MB) holds beyond the first scene, and with the user's save.
+- Whether OoT's table (texture pool 1024 MB, plays since 2026-12-10) holds in every later place.
 - Whether Bananza fits 6.1 GB at all.
 - The first-start crash of nx2-flow (needs the error code and `/kaihen/hen-log.txt`).
 - Whether a native Switch 2 host title (about 9100 MB) is obtainable: it would remove most of this.
