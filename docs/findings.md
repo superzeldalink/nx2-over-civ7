@@ -85,6 +85,9 @@ Marked **(console)** when seen in a log from the console, **(code)** when read f
     speaker plays at half the level the game means. **Not proven**: whether the 2.0 is applied here was not measured. The test:
     is the sound right on the TV and quiet handheld, and does Volume boost 200 % make handheld right? If yes, the loader can
     apply the game's own figure for the device that plays, by itself.
+  - **The user tests handheld only** (said 2026-12-10): "quiet" was heard on the built-in speaker, and the TV was never
+    tried. That is the case the lead above is about (the speaker is the device the games ask twice the TV's level for, or
+    leave to the auto tune mode). Still not proven: the test left is Volume boost 200 % on one game, handheld.
 - Unity / FMOD (Silksong): FMOD's default output is type 0x25 "FMOD Ounce Output" (lists devices through `auddmg:u`); type
   0x24 "FMOD NX Output" uses the plain AudioOut a Switch game's SDK has. With no device listed Unity turns sound off, and a
   movie timed by the sound clock (VideoPlayer mode 0, the DSP clock) never advances — the black screen after the intro text
