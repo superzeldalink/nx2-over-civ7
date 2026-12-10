@@ -78,7 +78,8 @@ Marked **(console)** when seen in a log from the console, **(code)** when read f
     channels; the service lists three devices (`AudioBuiltInSpeakerOutput`, `AudioTvOutput`, `AudioExternalOutput`), says the
     one playing is **the built-in speaker, with 6 channels**, and that the auto tune mode is off. **Tears of the Kingdom and
     Bananza set the output volume of the built-in speaker and of the external output to 2.0, and of the TV to 1.0** (the
-    service gives 2.0 back when asked; TotK sets all three to 1.0 again later). OoT sets none and turns the auto tune mode on.
+    service gives 2.0 back when asked). TotK then turns the **auto tune mode on** and sets all three back to 1.0; OoT sets
+    none and turns the auto tune mode on as well: with that mode the console itself is to set the level of each device.
     So on their own console these games play twice as loud through the speaker and headphones as through the TV. A Switch 1
     title's audio service is known to apply a device's output volume for the TV only: if that is what this process gets, the
     speaker plays at half the level the game means. **Not proven**: whether the 2.0 is applied here was not measured. The test:
