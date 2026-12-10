@@ -99,15 +99,27 @@ RECIPES = {
         # this time): VoxelSceneHeap had 224 MB free of 1500 at the end (184 at the least) and is asked for a 450 MB block: it
         # needs 1766 MB. The scene heap outside it had 36 MB free of 462. The process has 6192 MB since the loader's reader grew:
         # told 6128.
-        table=dict(told=6128, sizes={'SubScene': 1536000}),
+        table=dict(told=6168, sizes={'SubScene': 1536000}),
         # VoxelSystem: its inner heap is "all the parent can give, less 2.5 MB" (main+545b54..545b6c), so a smaller size reaches
         # it as it should; all 157.5 MB of it were free at every look of both runs, the stage's voxel set-up included. What a
         # stage asks of it later is not known: 97.5 MB are left.
-        trial=dict(told=6128, sizes={'SubScene': 1812480, 'GSys': 313344, 'StationedResource': 368640, 'VoxelSystem': 102400},
+        # 2026-12-10 evening (two console runs with the trial before this one, then the emulator with the console's memory): the
+        # game faults at the same moment with it, about 45 s in. The stage's scene heap (a frame heap) needs 2412.4 MB at the
+        # opening with SubScene 1770 (read in the emulator with all memory and that trial: used 2412.4 at two readings 210 s apart,
+        # 642 MB of it outside the voxel heap, not the 530 thought), and the console gave it 2300: a request it can't meet returns
+        # nothing and the game writes into it (the emulator with the console's memory faults there too, without the loader). The
+        # heap trees of the two runs are the same but for the scene heap's size. 180 MB more for it, from heaps whose use the
+        # readings show the same from the title through the stage load (full memory and the console's alike): GSys 225 MB used of
+        # 306, ForStationedResource 309 of 350, StationedLayoutResource 269 of 300, ForLocalizeResource 17 of 41, VoxelSystemData
+        # 6.6 of 97.5, ForPlayerResourceHeap 277 of 345 (it grew during the stage load: 20 MB only); and told 6128 -> 6168 (the
+        # process kept 67 MB free beside the heap, and nothing took any of it in either run).
+        trial=dict(told=6168, sizes={'SubScene': 1812480, 'GSys': 262144, 'StationedResource': 348160, 'VoxelSystem': 81920,
+                                     'StationedLayoutResource': 286720, 'LocalizeResource': 31744, 'PlayerResource': 348160},
                    looks=100, was_looks=40,
-                   note='made on the PC from the runs of 2026-12-10: the stage\'s voxel heap needs 1766 MB (1316 MB taken at the most, and a 450 MB '
-                        'block): SubScene 1770; GSys 506 -> 306, StationedResource 440 -> 360, VoxelSystem 160 -> 100 MB (280, 121 and 157 MB of '
-                        'them free at every look) give the scene heap 2300 MB, 530 MB of it outside the voxel heap (462 before, 36 MB of that free)')),
+                   note='made on the PC from the runs of 2026-12-10 (evening): the stage\'s scene heap needs 2412 MB at the opening and had '
+                        '2300; 180 MB more from heaps the readings show unused from the title through the stage load: GSys 306 -> 256, '
+                        'StationedResource 360 -> 340, StationedLayoutResource 300 -> 280, LocalizeResource 41 -> 31, VoxelSystem 100 -> 80, '
+                        'PlayerResource 360 -> 340 MB; told 6128 -> 6168 MB (67 MB were free beside the heap)')),
     '040057c02159a000': dict(proven=True),   # Nintendo Switch 2 Welcome Tour: its bezel patch runs on the console (2026-12-09)
     # Hollow Knight: Silksong: the sound patch with the output's sample format (two more words) ran on the console and held 90 s
     # (log: "the changes of exefs_patches have held (90 s): they stay"); the user: "silksong okay now, audio okay" (2026-12-10 evening).
