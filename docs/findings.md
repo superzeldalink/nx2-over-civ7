@@ -74,6 +74,16 @@ Marked **(console)** when seen in a log from the console, **(code)** when read f
     down-mix; a device volume applied to the wrong device.
   - What is in place: the loader logs every one of these calls with its values (`[audio]`), and `volume=` in game.cfg (menu:
     Advanced > Volume boost) multiplies the final mix. The next console log decides between the guesses.
+  - **What the logs of 2026-12-10 08:13–08:34 say (console):** the games' audio renderer plays to "MainAudioOut" over 6
+    channels; the service lists three devices (`AudioBuiltInSpeakerOutput`, `AudioTvOutput`, `AudioExternalOutput`), says the
+    one playing is **the built-in speaker, with 6 channels**, and that the auto tune mode is off. **Tears of the Kingdom and
+    Bananza set the output volume of the built-in speaker and of the external output to 2.0, and of the TV to 1.0** (the
+    service gives 2.0 back when asked; TotK sets all three to 1.0 again later). OoT sets none and turns the auto tune mode on.
+    So on their own console these games play twice as loud through the speaker and headphones as through the TV. A Switch 1
+    title's audio service is known to apply a device's output volume for the TV only: if that is what this process gets, the
+    speaker plays at half the level the game means. **Not proven**: whether the 2.0 is applied here was not measured. The test:
+    is the sound right on the TV and quiet handheld, and does Volume boost 200 % make handheld right? If yes, the loader can
+    apply the game's own figure for the device that plays, by itself.
 - Unity / FMOD (Silksong): FMOD's default output is type 0x25 "FMOD Ounce Output" (lists devices through `auddmg:u`); type
   0x24 "FMOD NX Output" uses the plain AudioOut a Switch game's SDK has. With no device listed Unity turns sound off, and a
   movie timed by the sound clock (VideoPlayer mode 0, the DSP clock) never advances — the black screen after the intro text
