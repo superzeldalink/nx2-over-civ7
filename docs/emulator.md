@@ -178,3 +178,24 @@ actors' heaps reaching 184 MB.
 Tools of these trials: `emu/emutrial.sh` (one mod after another, a summary of each), `emusummary.py`, `blocks.py`
 (the blocks taken in one heap), `emumapped.py` (MB mapped in all and in the heap), and in `adhoc/emu-2026-12-10/`:
 `mkmod.py` (a mod from sizes, words and a heap size), `actors.py`, `across.py`, `cmp_heaps.py`.
+
+## Driving by hand, and a save to load (2026-12-10, 18:50 on)
+
+Why: the console loads the user's save; the PC runs had only started new games. The user's idea (2026-12-10): skip the
+intro, get into the game, let it save, then start again and continue from that save; or use their own save.
+
+- `emu/emustep.sh <out.png> [button ...] [wait:<frames>]`: one step by hand, then a screenshot and the frame count.
+- The flow on a new game: a night field with the moon (~25 s), the title menu "New Game / Options" (A), the prologue (a
+  narrated tapestry, then Link asleep, the castle gate: Plus, held Plus and held B did not skip it on a first start), Link's
+  treehouse at night (~170 s), then the game.
+- Faster drawing: `resolution_setup=0` (a quarter), `scaling_filter=1` (bilinear; it was FSR 3), `anti_aliasing=0` in
+  `run/sdl2-config.kept.ini` (the half-resolution file kept as `.half`). Host-side only: the game's memory is the same.
+  The prologue then runs at about 50 frames a second (20 before).
+- `EDEN_NX2_NO_MESH=1` skips the task/mesh draws (drawing only): the stall that began at the treehouse moved on past it.
+  Right after the treehouse it stalls all the same: about 2 frames a second, 15 lavapipe threads at full load (running, not
+  compiling: a compile is one thread), screenshots time out. Which shaders: not known yet (the emulator's `reject_shaders`
+  bisects them, one screenshot per step; `EDEN_NX2_SHADER_DUMP` lists them).
+- **The user's save is on the card, not in the logs:** the loader keeps a game's saved data in
+  `sdmc:/nx2-flow/<title>/save/` (`slot_00/progress.sav`, `caption.sav`, ...; `rom.c` `save_dir`, game.cfg `save=<slot>`
+  for `saves/<slot>`). For the emulator it goes in `run/user/nand/user/save/0000000000000000/<profile>/0400486024DEC000/`.
+  Loading it only needs the loading screen to pass, which the log shows (`3D TIC`) even when drawing crawls after it.
