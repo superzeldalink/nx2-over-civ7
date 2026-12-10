@@ -217,6 +217,44 @@ Marked **(console)** when seen in a log from the console, **(code)** when read f
   were ended by hand after about a minute of black screen, before 80 and 90 s: three such starts would have taken a table
   back that had done its work. A trial is ended from the PC by deleting its files on the card.
 
+## The evening round of 2026-12-10 (console, setup of 18:48)
+
+**Ocarina of Time plays** (the user loaded their save and played to the Kokiri Sword's chest, about seven minutes; logs and
+the save folder copied by hand, `logs/0400486024dec000/`).
+
+- **Memory beside the heap ran out once, and the game lived with it.** The game is told 7026 MB and keeps 2802 MB of them
+  apart from its heap (heap 4224 MB); the process has 6869 MB, so 1971 MB were free after its heap was set. 9 to 18 s after
+  the save was loaded it had mapped 1960 MB beside the heap and was refused (0x10801) 16 to 31 times (the loader says the
+  first 16 and then each power of two: no 32nd), in pieces of 32 KB to 1.7 MB. No line after that; near the end it had 1842 MB
+  mapped and 125 MB free. Its resource heap takes what is free and gives back when refused.
+- **No heap of the game's failed an allocation**: `allocs.txt` (rewritten every 30–40 s, the last near the end) says
+  `couldnt 0` for the sead heaps it watches. `heaps.txt`: ActorInstanceHeap 200 MB with 957 actors' heaps, 105 MB in them,
+  the furthest ending 171.5 MB in; heaps with room all along (one area only): ProbeHeap 90 of 240 MB, Foliage Scene Heap
+  41 of 168, ModuleSystem's own 44.5, CreateModelScene 31 of 367, Sound 73 of 126 (never cut).
+- **The chest that doesn't open** is not explained by the logs: nothing failed that the loader can see, and memory had
+  room near the end. OoT opens a chest only with Link straight in front of it, facing it; the button shows and goes as
+  Link turns. To try again, standing so. If it still won't, the time it happened would place it in the log.
+- **The stutter, and the loader's part in it.** 84 stretches of 256 pictures, 58–59 a second on the whole; 18 had a wait of
+  100 ms or more between two pictures (the longest 900 ms, as the loader read all memory when the game was first refused),
+  29 a wait of 50–99 ms, and most a wait of about 45 ms, also in stretches where nothing else was logged. Two things of the
+  loader's take time from the game:
+  - its **heap reader** (heaps.c) looks at some 2700 heaps each second, about 0.3 s of a core a look (`looks 300 … seconds
+    395`), on the process's default core (`-2`: cores 0–2) at priority 44, which is the game's main priority. The game's
+    threads have cores 0–2 unless they ask for more (`cores 7`); the process may use 0–5 (a thread of the game's asked for
+    `3f` and got it).
+  - its **log**: a line's caller waits until the writer thread has it on the card (open, write, sync, close: tens of ms).
+    The game changes its resolution as it plays and makes a texture of each new size; the loader logs each new kind of
+    texture of 4 MB and more: 133 lines from the drawing thread in seven minutes.
+  The loader of 19:41 moves the reader to core 4 below every game thread, and `<folder>/nowait` lets a logging thread go on.
+- The `[watch]` thread's looks (the main thread stopped a moment to read where it is) are every 0.1 s, but only for the
+  first 1200 looks (about two minutes).
+
+**Silksong**: the patches with the output's sample format held 90 s and the loader kept them; the user: sound right.
+
+**Bananza** faults (2168-0002, data abort) about 45 s in, just after the game makes six worker threads (priority 54), in two
+starts: the first with the old table (the trial's files were "not put in place", fit.c), the second with the trial table in
+place. The same place both times: **the table is not what stops it.**
+
 ## Other
 
 - **A known slip in the loader's reader, not fixed yet** (`heaps.c`, `root_find`; seen 2026-12-10 when writing `memtest.c`): after

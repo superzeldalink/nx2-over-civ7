@@ -85,4 +85,9 @@ Times are local. "Console" = a run on the Switch 2; everything else was done on 
   code. A table that passes there: TextureHeap 1024, ActorInstanceHeap 200 MB, told 7026. Staged; setup of 18:48.
 - Evening, console: **Ocarina of Time plays** with the setup of 18:48 (the user). The first table found on the PC bench
   worked on the console at the first try.
+- 19:25 logs back: OoT played about seven minutes from the user's save, up to the Kokiri Sword's chest, which didn't open;
+  it stuttered. Silksong's sound right. Bananza faults about 45 s in, with either table. The working set kept
+  (tags `good-2026-12-10-evening`).
+- 19:41 loader: heap reader on core 4 at priority 59; `<folder>/nowait`. OoT gets `nowait`, loses `allocs`; Silksong proven.
+  Setup of 19:44.
 

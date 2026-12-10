@@ -79,6 +79,12 @@
   three console rounds of a black screen followed, read as "not memory" because no mapping was refused. A pool that is too
   small doesn't refuse anything: the game waits for room. Since 2026-12-10 a cut is tried in the emulator first, with the
   console's memory (`docs/emulator.md`): five minutes a trial, and it reproduced the black screen on the first try.
+- **The loader's own threads compete with the game.** Its heap reader ran on the game's cores at the game's main priority and
+  took about 0.3 s each second; its log made the game's drawing thread wait for the card. Fine while a game is being made to
+  start; a stutter once it plays. A thread of the loader's that runs while the game plays belongs on a core the game doesn't
+  use and below every game priority (heaps.c since 19:41), and a game that plays gets `nowait`.
+- **Keep the working set before touching it.** The files that made OoT and Silksong play were kept with a checksum list, and
+  the three repositories were tagged.
 - **"No mapping refused" is not "enough memory".** It only says the room beside the heap was enough. Heaps inside can be
   full while every mapping succeeds.
 
@@ -86,6 +92,7 @@
 
 - Why the games are quiet (see findings.md; the next log has the `[audio]` lines).
 - Whether OoT's table (texture pool 1024 MB, plays since 2026-12-10) holds in every later place.
-- Whether Bananza fits 6.1 GB at all.
+- Whether Bananza fits 6.1 GB at all, and why it faults about 45 s in with either table.
+- Why OoT's chest didn't open (the logs show nothing failing).
 - The first-start crash of nx2-flow (needs the error code and `/kaihen/hen-log.txt`).
 - Whether a native Switch 2 host title (about 9100 MB) is obtainable: it would remove most of this.

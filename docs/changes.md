@@ -9,7 +9,7 @@
 | `lazy.c`, `lazy_entry.s`, `fault_entry.s` | new / changed | lazy memory, ported from Ounce2NX. Does not work on a retail kernel; its self-test leaves it off (`<folder>/lazy-test`) |
 | `spare.c` | new | the loader claims the system's unused Switch 1 compatibility block through kaiHEN RO commands 65020/65021: its bottom is an arena for the loader's tables and file cache, the game's modules are written at its top in place of being mapped from the heap. `sdmc:/nx2-flow/nospare` turns it off; `spare-trying` is its breadcrumb |
 | `census.c` | new | what is mapped, by kind and by caller: `[mem]` and `[touch]` lines (how much of the heap and of each large mapping was ever written), big mappings with their callers; a one-time dump of unnamed host code |
-| `heaps.c` | new | a thread that finds the game's tree of sead heaps, reads it once a second (2048 rows, rows of ended heaps reused; heap lists at +0xB0 or +0xD0) and checks free blocks for never-written runs; writes `<folder>/heaps.txt`. Calls the trials below each second and at the game's end |
+| `heaps.c` | new | a thread that finds the game's tree of sead heaps, reads it once a second (2048 rows, rows of ended heaps reused; heap lists at +0xB0 or +0xD0) and checks free blocks for never-written runs; writes `<folder>/heaps.txt`. Calls the trials below each second and at the game's end Since 2026-12-10 19:41 it runs on core 4 at priority 59 (before: the default core, 44), off the game's cores and below its threads. |
 | `allocs.c` | new | with `<folder>/allocs`: every piece ≥ 1 MB a game takes from an ExpHeap, by heap and caller (`allocs.txt`). Verified for OoT's heap class only |
 | `fit.c` | new | (1) the fit: from the first refused mapping on, a table of heaps that takes what was missing from the heaps, each the same share of its spare (`fit-next.zs/.txt`), put in place by the next start with its way back; (2) the patch trial (`patch-trial`, `patch-died`, `patch-off`, fallback folder, a sum of the folder so changed patches are tried again); (3) `nx2_notice`: `<folder>/notice.txt`; (4) the first table by rule (`own_table`); (5) changes to a Unity game's code made by rule (`nx2_own_patches`) |
 | `volume.c` | new | wrappers for the SDK's audio device and final-mix functions: values logged (`[audio]`), game.cfg's `volume` applied |
@@ -17,7 +17,7 @@
 | `main.c` | changed | what the game is told: the constrained-host cap, `<folder>/told`, `told-last` (now with `given=`) |
 | `svc.c` | changed | memory answers that stay honest after the first heap; the first heap measured (`heap-less`, `heap-first`); `auddmg*` stood in for; refused mappings counted |
 | `loader.c` | changed | nothing of the C library on a game thread when a mapping is refused (the fix for the "out of memory" ends) |
-| `log.c` | changed | `heap-less` / `heap-first` written from the loader's own thread; the `running` breadcrumb |
+| `log.c` | changed | `heap-less` / `heap-first` written from the loader's own thread; the `running` breadcrumb `<folder>/nowait` (19:41): a thread that logs doesn't wait for the card. |
 | `gl2.c` | changed | the volume wrappers bound for a Switch 2 game |
 | `merge.c`, `whole.c`, `nvnwatch.c`, `nx2.h` | changed | modules in the spare block; textures ≥ 4 MB logged with their maker; declarations |
 

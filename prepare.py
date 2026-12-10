@@ -69,7 +69,12 @@ RECIPES = {
         # (allocs: the loader writes who takes the heaps' memory, allocs.txt. opens and heapsay were here for the black screen and
         # are taken away now that it is understood: heapsay logged every actor's heap, too much once the game plays. Delete
         # them from the card.)
-        files={'allocs': b''},
+        # 2026-12-10 evening: it plays on the console (the user got to the Kokiri Sword's chest; heaps.txt and allocs.txt of that
+        # run: no piece any heap couldn't give, 16 to 31 mappings refused beside the heap 9 to 18 s after the save was loaded and
+        # none said after). It stuttered: in most stretches of 256 pictures a wait of 45 ms or more. allocs is taken away (the
+        # table is settled); nowait (loader of 19:41): the game's threads don't wait for the card when they log, which they did
+        # at each texture of a new size (its resolution changes as it plays, 133 lines in seven minutes).
+        files={'nowait': b''},
         deep='oot'),
     '040074a01bf12000': dict(   # Donkey Kong Bananza
         # its heap is all it is told of, cut into Stationed > Sequence > Scene > SubScene; a stage's SubScene is made at its table
@@ -97,9 +102,9 @@ RECIPES = {
                         'block): SubScene 1770; GSys 506 -> 306, StationedResource 440 -> 360, VoxelSystem 160 -> 100 MB (280, 121 and 157 MB of '
                         'them free at every look) give the scene heap 2300 MB, 530 MB of it outside the voxel heap (462 before, 36 MB of that free)')),
     '040057c02159a000': dict(proven=True),   # Nintendo Switch 2 Welcome Tour: its bezel patch runs on the console (2026-12-09)
-    # (Hollow Knight: Silksong was here as proven, for its two patches of 2026-12-10 08:25. Since then the sound patch has two more
-    # words, the output's sample format, that have not run on a console: on trial again. Put `'040013c00e930000': dict(proven=True)`
-    # back once a console has run them 90 s.)
+    # Hollow Knight: Silksong: the sound patch with the output's sample format (two more words) ran on the console and held 90 s
+    # (log: "the changes of exefs_patches have held (90 s): they stay"); the user: "silksong okay now, audio okay" (2026-12-10 evening).
+    '040013c00e930000': dict(proven=True),
 }
 
 
@@ -404,7 +409,7 @@ def plan_bezel(g, plan, a):
 
 
 # ---------------------------------------------------------------- the card folder
-OURS = ('told', 'heap-less', 'fit-next.zs', 'fit-next.txt', 'fit-state.txt', 'fit-before.zs', 'patch-trial', 'allocs', 'opens', 'heapsay')   # (files of a folder this script puts or takes away)
+OURS = ('told', 'heap-less', 'fit-next.zs', 'fit-next.txt', 'fit-state.txt', 'fit-before.zs', 'patch-trial', 'allocs', 'opens', 'heapsay', 'nowait')   # (files of a folder this script puts or takes away)
 
 
 def keep(folder, paths):
