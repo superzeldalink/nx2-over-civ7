@@ -29,6 +29,7 @@ Unicorn emulator (`pip install --user unicorn`; those scripts run with plain `py
 |---|---|---|
 | `startup.py` | a game's own start-up code, emulated: the heap it asks for, told of N MB | `python3 emu/startup.py <main image> …` (used by `prepare.py`) |
 | `seadheaps.py` + `readtest.c` | the loader's reader (`heaps.c`) reads OoT's heaps exactly as the game's own code answers | part of `check.sh` |
+| `<folder>/opens`, `<folder>/heapsay` (loader) | switches for a load that doesn't end: `opens` holds a word (the files the game is refused, and those with the word in their path, are logged; every fifty looks how much it opened and read); `heapsay` holds beginnings of heap names, one a line, and `>name` for one parent (their coming, filling and going are logged with look and second) | lines `[opens]` and `[heaps] look N, S s:` in `log.txt` |
 | `check.sh <work> <seed> <MB>` | OoT's 61 heaps at full size with a workload; the loader's fit gives the same table bytes as `fit.py`; the workload replayed with the fitted table still gets everything | prints `ALL THE SAME`, `THE SAME BYTES`, `ALL GIVEN` |
 | `statetest.py` | a fitted table's trial: held, reverted after deaths, hand changes respected | `python3 -I emu/statetest.py <fittest> <work> <heaps.txt>` |
 | `patchtest.py` | the patch trial: held after 90 s, left out after a death or three short starts, fallback folder, short-of-memory ends not blamed | `python3 -I emu/patchtest.py <fittest> <work>` |

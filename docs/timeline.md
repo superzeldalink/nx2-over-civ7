@@ -71,3 +71,6 @@ Times are local. "Console" = a run on the Switch 2; everything else was done on 
 - 12:30–12:50: Silksong's noise read from the code (float mixed into 16-bit buffers) and two words added to its patch; the
   loader logs buffers that are not silent; OoT's trial ended from the PC; Bananza's VoxelSystem cut backed by the code. Setup
   of 12:48.
+- 12:55–13:10: OoT's black screen read from the second round's files: not the movie, not memory; the loading fade of a load
+  that doesn't end, the player's heap made and ended within seconds. Two switches in the loader (`opens`, `heapsay`) for
+  one more run. Setup of 13:04.

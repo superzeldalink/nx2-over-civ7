@@ -184,7 +184,19 @@ Marked **(console)** when seen in a log from the console, **(code)** when read f
 - **OoT: memory is not why it is black.** With the third table (told 6574) and the 3072 depth texture nothing is refused:
   2340 MB mapped beside the heap and 128 MB free after `slot_00/progress.sav`; 59 pictures a second; black for at least a
   minute. The game sets up `nn::movie` (MediaExtractor, a VideoDecoder) before the save is loaded, and has a MultimediaHeap
-  with a decoder's heap in it. Whether a movie is what should be on the screen is being looked into. **(console)**
+  with a decoder's heap in it. **(console)** Followed up from the same files:
+  - the movie is not it: its decoder is stopped and ended at look 250–255, before `account.sav` and `progress.sav`
+    (look 260–265), and MovieHeap and Title_00 are gone at the end. **(console)**
+  - what is on the screen is the loading fade: `LoadingFade_00` is there for the last 30 looks and at the end. **(console)**
+  - the player: a heap "Player" of 5563 KB is there for 2 looks, then one of 194 KB for 1 look, then none. Other actors are
+    made large, filled and cut to what they hold too, and stay (Npc_Navi 645 -> 635 KB, there for 25 looks). In Tears of the
+    Kingdom the player's heap stays, at 2355 KB. **(console)** That the load waits for a player that never comes is
+    inferred, not seen; why the player ends is not known (a file refused, the save of earlier broken runs, an answer of the
+    loader's). The log of this run could not tell: it has no line for a refused file, and its lines for slow reads stop at
+    48, before the save.
+  - in the second round the load gets less far than in the first (three menu heaps of the first are missing): the smaller
+    graphics heap may play a part. **(console; weak)**
+  - how long the black screen was watched: about 40 s. Whether the game is stuck or slow is not settled either.
 - **Bananza, read whole at the crash (3717 heaps):** VoxelSceneHeap (SubScene, 1500 MB) had 224 MB free, 184 at the least:
   its pools take 1159 MB and about 117 to 157 MB more are taken from it directly, which the PC run of the set-up code alone
   did not show. With the 450 MB block the stage asks of it, it needs 1766 MB, not 1580. The scene heap (a frame heap, 1962

@@ -62,7 +62,12 @@ RECIPES = {
                (0x344D78, movz(3, 12288), movz(3, 3072), 'a texture of 12288 by 12288 (288 MB, all zeros): its side 3072 (18 MB)'),
                (0xC30C24, movz(3, 12288), movz(3, 3072), 'the same texture made elsewhere: width'),
                (0xC30C2C, movz(4, 12288), movz(4, 3072), 'the same texture made elsewhere: height')],
-        files={'allocs': b''},      # (the loader writes who takes the heaps' memory: allocs.txt)
+        # (allocs: the loader writes who takes the heaps' memory, allocs.txt. opens and heapsay, since 2026-12-10: the black screen
+        # after a save is loaded is a load that doesn't end, and the player's heap is made and ended within seconds. The log gets
+        # the files the game is refused, those with "Player" in their path, how much it still opens and reads every fifty looks,
+        # and the coming, filling and going of the heaps named. Take both away once the black screen is understood.)
+        files={'allocs': b'', 'opens': b'Player\n',
+               'heapsay': b'>ActorInstanceHeap\nPlayer\nPouchPlayer\nNpc_Navi\nDm_Npc_Base\nLoadingFade\nEventFade\nTapestry\n3DUICamera\n'},
         deep='oot'),
     '040074a01bf12000': dict(   # Donkey Kong Bananza
         # its heap is all it is told of, cut into Stationed > Sequence > Scene > SubScene; a stage's SubScene is made at its table
@@ -397,7 +402,7 @@ def plan_bezel(g, plan, a):
 
 
 # ---------------------------------------------------------------- the card folder
-OURS = ('told', 'heap-less', 'fit-next.zs', 'fit-next.txt', 'fit-state.txt', 'fit-before.zs', 'patch-trial', 'allocs')   # (files of a folder this script puts or takes away)
+OURS = ('told', 'heap-less', 'fit-next.zs', 'fit-next.txt', 'fit-state.txt', 'fit-before.zs', 'patch-trial', 'allocs', 'opens', 'heapsay')   # (files of a folder this script puts or takes away)
 
 
 def keep(folder, paths):
