@@ -1,0 +1,25 @@
+diff --git a/src/core/hle/kernel/board/nintendo/nx/k_system_control.cpp b/src/core/hle/kernel/board/nintendo/nx/k_system_control.cpp
+index 4a32d9a..32b8c66 100644
+--- a/src/core/hle/kernel/board/nintendo/nx/k_system_control.cpp
++++ b/src/core/hle/kernel/board/nintendo/nx/k_system_control.cpp
+@@ -3,6 +3,7 @@
+ 
+ // SPDX-License-Identifier: GPL-2.0-or-later
+ 
++#include <cstdlib>
+ #include <random>
+ 
+ #include "common/literals.h"
+@@ -156,6 +157,12 @@ std::size_t KSystemControl::Init::GetApplicationPoolSize() {
+         }
+     }();
+ 
++    // EDEN_NX2_APP_POOL_MIB=<MiB>: the application pool of that size instead (a console that gives a
++    // game less memory, tried on the PC; local change, nx2-flow bench, 2026-12-10).
++    if (const char* text = std::getenv("EDEN_NX2_APP_POOL_MIB"); text && std::strtoull(text, nullptr, 10) > 0) {
++        return std::strtoull(text, nullptr, 10) * 1_MiB;
++    }
++
+     // Return (possibly) adjusted size.
+     return base_pool_size + GetApplicationPoolGrowth();
+ }

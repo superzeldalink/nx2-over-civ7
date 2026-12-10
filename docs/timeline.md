@@ -78,4 +78,9 @@ Times are local. "Console" = a run on the Switch 2; everything else was done on 
   from source without sudo (12 minutes), with a Vulkan device computed by the processor (lavapipe) since this machine has no
   graphics card. Run shut in a sandbox with no network. Ocarina of Time starts a new game and reaches the forest scene in
   it; the loader's own reader of heaps reads the game's memory through the emulator's debug server (`docs/emulator.md`).
+- 15:30–18:50: OoT's black screen reproduced in the emulator with the console's table (black with the loading icon for 9
+  minutes; the forest with the game's own table). One change at a time: the cause is the texture pool (640 MB never finishes
+  a load, nor 770; 900 and 1024 do). The emulator's pool made settable (`EDEN_NX2_APP_POOL_MIB`, a local change): with 6339
+  the game is told 6192 MB as on the console, and the console's own set-up goes black there too, with the console's refusal
+  code. A table that passes there: TextureHeap 1024, ActorInstanceHeap 200 MB, told 7026. Staged; setup of 18:48.
 

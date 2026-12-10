@@ -75,10 +75,17 @@
 - **Don't pipe a compiler through `head`**: it hid the error.
 - A subagent's report is a model's output: check the code it points to before acting on it.
 
+- **A pool cut on a bet costs rounds.** OoT's texture pool was cut 1024 -> 640 MB as "a bet that it is a streaming budget";
+  three console rounds of a black screen followed, read as "not memory" because no mapping was refused. A pool that is too
+  small doesn't refuse anything: the game waits for room. Since 2026-12-10 a cut is tried in the emulator first, with the
+  console's memory (`docs/emulator.md`): five minutes a trial, and it reproduced the black screen on the first try.
+- **"No mapping refused" is not "enough memory".** It only says the room beside the heap was enough. Heaps inside can be
+  full while every mapping succeeds.
+
 ## Open questions
 
 - Why the games are quiet (see findings.md; the next log has the `[audio]` lines).
-- What OoT still lacks when it renders black.
+- Whether OoT's new table (texture pool 1024 MB) holds beyond the first scene, and with the user's save.
 - Whether Bananza fits 6.1 GB at all.
 - The first-start crash of nx2-flow (needs the error code and `/kaihen/hen-log.txt`).
 - Whether a native Switch 2 host title (about 9100 MB) is obtainable: it would remove most of this.

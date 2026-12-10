@@ -37,6 +37,13 @@ def main():
             if 'IPS patch from mod' in l or 'LayeredFS' in l and 'RomFS' in l or 'LLVM ERROR' in l:
                 print('log:', l[l.find('>') + 2:][:160])
         last = [l for l in text.split('\n') if l.startswith('[')][-1:]
-        print('log ends at', last[0][:14] if last else '?', '; lines about 3D textures (a scene being drawn):', text.count('3D TIC'))
+        heap = [l for l in text.split('\n') if 'mem trace: SetHeapSize' in l]
+        if heap: print('heap:', heap[0][heap[0].find('SetHeapSize'):][:80])
+        refused = [l for l in text.split('\n') if 'mem trace: MapPhysicalMemory' in l and '-> 0x0 ' not in l]
+        if refused: print('REFUSED MAPPINGS: %d, the first %s, the last %s: %s' % (len(refused), refused[0][:14], refused[-1][:14], refused[-1][refused[-1].find('MapPhysical'):][:100]))
+        elif heap: print('refused mappings: none')
+        tic = [l for l in text.split('\n') if '3D TIC' in l]
+        print('log ends at', last[0][:14] if last else '?', '; lines about 3D textures (a scene being drawn):', len(tic))
+        print('PAST THE LOADING SCREEN: yes, 3D textures from %s' % tic[0][:14] if tic else 'past the loading screen: no (no 3D textures in the log)')
 
 main()

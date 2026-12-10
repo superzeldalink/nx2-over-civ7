@@ -49,25 +49,27 @@ def movz(reg, value):
 RECIPES = {
     '0400486024dec000': dict(   # The Legend of Zelda: Ocarina of Time
         build='E0F3CCFAF50065AE4EA01EB5AEB13B1A45DA3348',
-        # The table that is in place on the console since the second round of 2026-12-10 (the third made for it): with it and the
-        # words below no mapping is refused any more (128 MB of the 2420 MB beside the heap stay free after a save is loaded).
-        # The screen is black after the save all the same: that is not memory. No table on trial here now, and the words are
-        # taken as proven for what they were made for, so that short starts while the black screen is looked into don't take
-        # them back (deleting the trial's files on the card ends it: fit-state.txt, fit-before.zs, patch-trial).
-        # Before it: told 6654 with ゲームグラフィックス 1192960 (one file of 19.8 MB refused), told 6998 with 1463296.
-        table=dict(told=6574, sizes={'TextureHeap': 655360, 'ゲームグラフィックス': 1111040, 'Actor': 220160, 'ActorInstanceHeap': 136192, 'Foliage': 174080}),
+        # 2026-12-10 evening, from the emulator on the PC (docs/emulator.md, "Ocarina of Time's black screen, on the PC"): the
+        # black screen after loading was the texture pool. With 640 MB the game never finishes a load (on the PC as on the console:
+        # 640 and 770 MB never get past the loading icon, 900 and 1024 MB do); with a pool of 1024 MB the next limit was the actors'
+        # heap (133 MB full at the title; the forest's actors reach 184 MB with full memory). This table, run in the emulator with
+        # the console's memory (EDEN_NX2_APP_POOL_MIB=6339: the game is told 6192 MB, as here) and the words below: the title has
+        # all 1021 of its actors' heaps, as with full memory; past the loading screen at 192 s, as with full memory; no mapping
+        # refused; 2030 MB beside the heap at the title (the game's resource heap takes what is free, ~80 MB stay unmapped).
+        # Not seen on the PC: anything after the first scene (the PC's software renderer stalls there), and a save being loaded.
+        # The heap is told - 2802 = 4224 MB. Taken as proven, so that short starts don't take it back to the table before
+        # (told 6574: TextureHeap 655360, ゲームグラフィックス 1111040, Actor 220160, ActorInstanceHeap 136192: black after loading).
+        table=dict(told=7026, sizes={'TextureHeap': 1048576, 'ゲームグラフィックス': 1504256, 'Actor': 288768, 'ActorInstanceHeap': 204800, 'Foliage': 174080}),
         proven=True,
         # two pools whose sizes are numbers in the code (allocs.txt: who asked, how much of it was ever taken or written)
         words=[(0x2C00934, movz(0, 248 << 20), movz(0, 168 << 20), 'the foliage pool ("Foliage Scene Heap"): 248 -> 168 MB'),
                (0x344D78, movz(3, 12288), movz(3, 3072), 'a texture of 12288 by 12288 (288 MB, all zeros): its side 3072 (18 MB)'),
                (0xC30C24, movz(3, 12288), movz(3, 3072), 'the same texture made elsewhere: width'),
                (0xC30C2C, movz(4, 12288), movz(4, 3072), 'the same texture made elsewhere: height')],
-        # (allocs: the loader writes who takes the heaps' memory, allocs.txt. opens and heapsay, since 2026-12-10: the black screen
-        # after a save is loaded is a load that doesn't end, and the player's heap is made and ended within seconds. The log gets
-        # the files the game is refused, those with "Player" in their path, how much it still opens and reads every fifty looks,
-        # and the coming, filling and going of the heaps named. Take both away once the black screen is understood.)
-        files={'allocs': b'', 'opens': b'Player\n',
-               'heapsay': b'>ActorInstanceHeap\nPlayer\nPouchPlayer\nNpc_Navi\nDm_Npc_Base\nLoadingFade\nEventFade\nTapestry\n3DUICamera\n'},
+        # (allocs: the loader writes who takes the heaps' memory, allocs.txt. opens and heapsay were here for the black screen and
+        # are taken away now that it is understood: heapsay logged every actor's heap, too much once the game plays. Delete
+        # them from the card.)
+        files={'allocs': b''},
         deep='oot'),
     '040074a01bf12000': dict(   # Donkey Kong Bananza
         # its heap is all it is told of, cut into Stationed > Sequence > Scene > SubScene; a stage's SubScene is made at its table

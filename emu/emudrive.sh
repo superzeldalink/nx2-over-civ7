@@ -22,6 +22,7 @@ for n in $(seq -w 1 "$ROUNDS"); do
     mkdir -p "$OUT/look-$n"
     NX2_FOLDER="$OUT/look-$n" "$OUT/memtest" --looks 1 --title "$TITLE" python3 -I "$HERE/emumem.py" --server "$S" --log "$E/run/run.log" > "$OUT/look-$n/out.txt" 2>&1
     heaps=$(sed -n 's/^look 1: \([0-9]*\) heaps.*/\1/p' "$OUT/look-$n/out.txt")
+    if [ "${EMU_MAPPED:-0}" = 1 ]; then timeout 90 python3 -I "$HERE/emumapped.py" --server "$S" > "$OUT/mapped-$n.txt" 2>&1; fi
   fi
   echo "round $n: at ${up:-?} s, ${pres:-?} frames shown; input $in, screenshot $sh, heaps ${heaps:-none}" >> "$OUT/progress.txt"
 done

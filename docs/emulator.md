@@ -71,7 +71,7 @@ Things that had to be found out:
   What is not the same then: the memory beside the heap (plenty here), and everything the loader answers in the system's
   place on the console.
 
-## Ocarina of Time's black screen, on the PC (2026-12-10, 15:30–17:10)
+## Ocarina of Time's black screen, on the PC (2026-12-10, 15:30–18:50)
 
 **Reproduced.** With the console's table of heaps, its four words and its heap size (3772 MB) put on as a mod, the game shows
 its logo and title, and after the press that starts a game it stays on black with the small loading icon: 14 screenshots alike
@@ -107,12 +107,73 @@ of 248 MB does not fit in a Foliage heap of 170 MB.
 CreateModelScene is not short: the 270 MB it holds more with the game's own setup (606.1 against 336.1 MB) are the 12288 x 12288
 texture that the console's words make 3072 x 3072 (288 MB against 18 MB).
 
-**Not settled:** how large the texture pool has to be for the forest (between 640 and 2400 MB), and why the same 640 MB gives
-663 actors' heaps in one table and about 390 in another. Next: the pool at 900 and 1200 MB alone; the words with a 640 MB pool;
-and the emulator's own patches for this game (`src/core/file_sys/patch_manager.cpp`: "Texture Pool x2", "Max Resolution") name
-the words that set the pool and the resolution: a lower resolution may be what lets a small pool do.
-The console has 6192 MB in all, 2340 MB of it mapped beside the heap after a save: a pool much above 640 MB does not fit there
-unless something else gives. **No table for the console came out of this yet; the card setup is unchanged.**
+### The texture pool (17:20–18:10)
+
+How to tell a run got past the loading screen: the emulator's log gets lines `3D TIC` (3D textures, which only the gameplay
+scene uses), at about 190–205 s with the driver's presses; soon after, lavapipe stalls on the scene's compute work and the
+debug server stops answering. A stuck run has no such line and keeps showing frames (black, with the small loading icon).
+The order on the screen with full memory: the opening movie (Link asleep at ~90 s, the castle gate at ~110 s), the title logo
+at ~160 s, then the scene.
+
+| setup (everything else the game's own, heap 6860 MB) | title's actors' heaps | past the loading screen |
+|---|---|---|
+| none | 1021 | yes |
+| TextureHeap 1200 MB | 1021 (at 30 s) | (not run that far) |
+| TextureHeap 900 MB | 895, the same at 47 and 133 s | **yes** (3D lines at 204 s, the stall after) |
+| TextureHeap 640 MB | 717, the same from 48 to 275 s | **no**: black from 191 s to the end (320 s) |
+
+So the console's 640 MB pool is a cause of the black screen by itself; 900 MB is enough to get past the loading screen
+(the title then lacks about 130 of its actors: grass and props that wait for room in the pool).
+
+What the pool holds: with full memory at the title, 1043 MB of its 2433 MB hold something other than zeros, spread over all
+of it (the last at 2432.7 MB): the pool is not filled from its start (`blocks.py --written`, 4.5 minutes for the pool).
+The pool's starting size reaches the allocator through a settings record (main+c2a368: `ldp x8, x9, [x19, #0x30]`, the
+place the emulator's "Texture Pool x2" doubles), not from a word in the code.
+
+The 2802 MB the game keeps beside its heap is not a budget anything else reads: the start-up code (main+260bbac) stores it at
+main+4e90ea0, and only one function reads it there (main+10adb10), which checks that the table's `VirtualAddressMemory` (and
+four other entries: MountRomCache and three more) is not larger than the code's own figure. What is mapped beside the heap is
+what the game loads: 2384 MB in the emulator with full memory after six minutes at the title (`emumapped.py`; the code's
+~100 MB included), 2340 MB on the console after a save.
+
+Room inside the heap that the console's table does not use yet (free with full memory at the forest, and with the console's
+table at the title): Movie 206 MB (empty after the opening movie; MovieHeap 205 MB is made in it for the movie), ProbeHeap 90
+MB, GameUIWorkHeap 25 MB (all free), DestructionMgrHeap 21 MB, CreateModelScene 31 MB (with the words), Foliage Scene Heap
+41 MB (with the word), ModuleSystem 45 MB. The pool at 900 MB needs 260 MB more than the console's table gives.
+
+Two cuts that are not possible: the Movie heap (Event 21 MB, Movie 1 MB) ends the game 30 s in (a call through a null pointer:
+the opening movie's heap of 205 MB can't be made); the table without the foliage word does not start (above).
+
+### The console's memory on the PC (18:10 on)
+
+The emulator gives a Switch 2 program a pool of 9809 MiB (12 GiB layout). A local change to its source (not in any repo of
+ours, nothing sent anywhere): `EDEN_NX2_APP_POOL_MIB=<MiB>` in `src/core/hle/kernel/board/nintendo/nx/k_system_control.cpp`
+(`GetApplicationPoolSize`; the diff is `emu/lichii-app-pool.patch`, on Lichii 24eb7b08); rebuilt with `./build.sh` in 25 s. With **6339** the game is told 6192 MB, the console's figure
+(its own rule then makes a heap of 6192 − 2802 = 3390 MB: seen). The emulator uses 147 MB before the game's heap.
+`EDEN_NX2_MEM_TRACE=1` logs the heap and every refused mapping; `emusummary.py` counts them. Run with
+`EMU_ENV="EDEN_NX2_APP_POOL_MIB=6339 EDEN_NX2_MEM_TRACE=1" EMU_MAPPED=1 emu/emutrial.sh ...`; a heap above 4094 MB is
+made with `mkmod.py --told 6192` (the second word: what is taken off what the game is told).
+
+| setup, console's memory, the words, Actor 215 / ActorInstanceHeap 133, Foliage 170 | at the title: heap + beside (MB) | title's actors | refused | past the loading screen |
+|---|---|---|---|---|
+| pool 900 MB, heap 4032 (told 6834 on the console) | 4032 + 2224 | 898, 90 MB reaching 117 MB | none | **yes** (204 s) |
+| pool 1024 MB, heap 4156 (told 6958) | 4156 + 2111 | 834, the heap full (reaching 133.0 MB) | none | **yes** (207 s) |
+| pool 1024 MB, ActorInstanceHeap 200 (Actor 282), heap 4224 (told 7026) | 4224 + 2030 | **1021**, as with full memory (153.6 MB reaching 181 MB) | none | **yes** (192 s, as with full memory) |
+| the console's set-up now: pool 640, heap 3772 (told 6574) | 3772 + 2220, then 2482 | — | **3** (0x10801, the console's code), at 204 s | **no**: black from 169 s to the end (322 s) |
+
+The last row is the console's black screen on the PC, with the console's memory: the bench agrees with the console.
+**Staged (setup of 18:48): the third row** — `prepare.py`'s recipe for OoT, told 7026, TextureHeap 1048576, ゲームグラフィックス
+1504256, Actor 288768, ActorInstanceHeap 204800, Foliage 174080 KB, the same four words; the card's table is byte for byte the
+one run here. Not seen on the PC: a save being loaded (the PC has no save of the user's; the runs start a new game), and
+anything after the first scene.
+
+What is mapped beside the heap gives way by itself: 113 MB less when the heap is 124 MB more, no mapping refused, about
+70–80 MB left unmapped in both (the game's resource heap asks how much is free as it goes). A run of 2026-12-09 on the
+console (pool 1024 MB, heap 4852 MB, so about 1340 MB beside) played at 41 fps until a door, where a file it needed could not
+be loaded: that is how low the room beside can go, and well below 2100 MB.
+
+With a 1024 MB pool the next limit is the actors' heap: its 133 MB are full at the title. The forest with full memory has
+actors' heaps reaching 184 MB.
 
 Tools of these trials: `emu/emutrial.sh` (one mod after another, a summary of each), `emusummary.py`, `blocks.py`
 (the blocks taken in one heap), `emumapped.py` (MB mapped in all and in the heap), and in `adhoc/emu-2026-12-10/`:
