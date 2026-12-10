@@ -1,6 +1,6 @@
 """emumem.py: the helper that lets memtest read the memory of a game running in the emulator Lichii / Eglantine.
 
-  memtest ... python3 -I emumem.py [--server 127.0.0.1:6545] [--log <the emulator's log file>] [--module name:at:size ...]
+  memtest ... python3 -I emumem.py [--server 127.0.0.1:6545 | unix:<socket file>] [--log <the emulator's log file>] [--module name:at:size ...]
 
 The other side is the emulator's own debug server (started with EDEN_NX2_DEBUG_SERVER=127.0.0.1:6545 in its environment; it
 listens on this machine only): one line of JSON a request, one a reply. Used here:
@@ -20,8 +20,13 @@ MODULE = re.compile(r'Module (\S+) loaded at (0x[0-9a-fA-F]+) \(size (0x[0-9a-fA
 
 class Emulator:
     def __init__(self, address):
-        host, _, port = address.rpartition(':')
-        self.sock = socket.create_connection((host or '127.0.0.1', int(port)), timeout=60)
+        if address.startswith('unix:'):               # (a socket file: sockrelay.py, for an emulator shut in a sandbox)
+            self.sock = socket.socket(socket.AF_UNIX)
+            self.sock.settimeout(60)
+            self.sock.connect(address[5:])
+        else:
+            host, _, port = address.rpartition(':')
+            self.sock = socket.create_connection((host or '127.0.0.1', int(port)), timeout=60)
         self.file = self.sock.makefile('rwb')
         self.n = 0
 
