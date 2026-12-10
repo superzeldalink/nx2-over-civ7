@@ -60,3 +60,6 @@ Times are local. "Console" = a run on the Switch 2; everything else was done on 
   AudioOut is and plays; OoT's run read (short by one 19.8 MB file) and trial 3 made (80 MB more beside the heap); new setup.
 - 09:09: Bananza's run read and its stage set-up emulated (the scene heap needs 2029 MB, had 1962): a table of five sizes
   staged as a trial; the loader's heaps reader enlarged to 8192 rows; the setup replaced.
+- 09:16: the staged folders compared with what the console ran (tables by checksum: the same). Silksong's patches marked as
+  proven in `prepare.py` (the console had ended their trial; copying it would have started it again). Bananza's trial narrowed
+  to the two cuts the readings support (GSys, StationedResource).

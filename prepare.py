@@ -75,14 +75,22 @@ RECIPES = {
         # 2026-12-10 08:33 (heaps.txt of that run, and the game's own stage set-up run in the emulator): "SubScene" is the size of
         # VoxelSceneHeap, made inside the stage's scene heap; with 1500 MB its pools take 1129 MB and a 450 MB block the stage asks
         # of it later (VoxelGeometryCulling, a constant at main+3c7cb0) is not given; 1580 MB is the least that gives it. The scene
-        # heap had 1962 MB and needs 2029 at least: the room comes from four heaps that stayed unused at both readings of the run.
+        # heap had 1962 MB and needs 2029 at least. The room comes from two heaps with pages never written in the whole run, and
+        # whose inner heaps take "the rest" (heaps.txt: ForStationedResource is all of StationedResource but the 10 MB at its end,
+        # GSys is taken from directly): GSys 280 MB of 506 never written, StationedResource 121 MB of 440. Not taken, though
+        # unused in that run: VoxelSystem (its inner heap is 157.5 of 160 MB by a size the table doesn't show, and what a stage
+        # with dug ground asks of it was not seen) and SequenceResource (20 MB, of the stage's).
         table=dict(told=6130, sizes={'SubScene': 1536000}),
-        trial=dict(told=6130, sizes={'SubScene': 1638400, 'GSys': 333824, 'StationedResource': 389120, 'VoxelSystem': 102400, 'SequenceResource': 10240},
+        trial=dict(told=6130, sizes={'SubScene': 1638400, 'GSys': 333824, 'StationedResource': 389120},
                    looks=100, was_looks=40,
                    note='made on the PC from the run of 2026-12-10 08:33: the stage needs SubScene 1580 MB at least (emulated: its pools and a 450 MB '
-                        'block); GSys 506 -> 326, StationedResource 440 -> 380, VoxelSystem 160 -> 100, SequenceResource 30 -> 10 MB were unused '
-                        'at both readings and give the scene heap 320 MB more')),
+                        'block); GSys 506 -> 326 and StationedResource 440 -> 380 MB (280 and 121 MB of them were never written in that run) '
+                        'give the scene heap 240 MB more: 2202 MB')),
     '040057c02159a000': dict(proven=True),   # Nintendo Switch 2 Welcome Tour: its bezel patch runs on the console (2026-12-09)
+    # Hollow Knight: Silksong: its two patches (FMOD's output, the movie clock) ran 90 s on the console and held (2026-12-10 08:25):
+    # the console took patch-trial away, and a new one from here would only start that trial over. Take this line away when
+    # a patch is added or changed for it: a new one has not run.
+    '040013c00e930000': dict(proven=True),
 }
 
 
@@ -333,7 +341,7 @@ def plan_unity(g, plan, a):
         plan.checks.append(('ips', 'exefs_patches-fallback/video-unscaled-clock', clock))
     else:
         plan.unknown.append('the function that gives a movie its clock was not found by its shape: movies are left as they are')
-    plan.trial_patches = bool(sound or clock)
+    plan.trial_patches = bool(sound or clock) and not RECIPES.get(g.title, {}).get('proven')
 
 
 # ---------------------------------------------------------------- bezel

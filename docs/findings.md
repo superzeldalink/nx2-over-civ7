@@ -162,6 +162,10 @@ Marked **(console)** when seen in a log from the console, **(code)** when read f
   StationedResource 121 MB, VoxelSystem 157 MB, SequenceResource 29.7 MB. Later stages need SubScene 1770 MB
   (UnderLevelStage) to 2139 MB (the largest level): sizes from RSDB / VoxelHeapSize rows, not reachable by the table alone.
   The loader's reader was full (2048 rows) during the stage load and missed 1039 heaps. **(console, code)**
+  Which cuts were taken for the trial, and why not all four: GSys is taken from directly and ForStationedResource is "all of
+  its parent but the 10 MB at its end" (the readings' addresses), so a smaller table size reaches them as it should, and what
+  is cut was never written. VoxelSystemDataHeap is 157.5 of 160 MB by a size the readings don't explain (fixed, or a part),
+  and it holds voxel data before any stage ran: not cut. SequenceResource (20 MB) is the stage's: not cut.
 
 ## Other
 - LayeredFS gives nothing for loading these games: the loader already serves every file of the NUP, and no failure was about

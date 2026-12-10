@@ -52,6 +52,17 @@ Everything the console needs is the folder `sd/` (the card's own layout). Everyt
    - `[host]` with a backtrace: the loader itself ended the program — a loader bug, not the game.
 2. `notice.txt`, `heaps.txt`, `fit-state.txt`, `allocs.txt` beside it.
 
+## Before copying `sd/` to the card after a round
+
+Compare `sd/` with what came back, so that the copy doesn't undo what the console did:
+
+- a table: the checksum in the first lines of `logs/nx2-flow/<title>/heaps.txt` (`table <name> <size> <sum>`: FNV-1a of the
+  unpacked table) against the unpacked table in `sd/…/mods/System/HeapSize/`. (`heapdef.byml` in the logs is the game's own
+  table, not the one in use.)
+- `told` against `told-last` in the logs.
+- `patch-trial`: gone on the console means the patches held. Mark the game `proven` in `prepare.py`'s RECIPES, or the copy
+  puts the patches on trial again (three short starts would then leave them out).
+
 ## Building the programs
 
     export DEVKITPRO=/opt/devkitpro
