@@ -167,6 +167,37 @@ Marked **(console)** when seen in a log from the console, **(code)** when read f
   is cut was never written. VoxelSystemDataHeap is 157.5 of 160 MB by a size the readings don't explain (fixed, or a part),
   and it holds voxel data before any stage ran: not cut. SequenceResource (20 MB) is the stage's: not cut.
 
+## The second round of 2026-12-10 (about 09:05–09:16, console)
+
+- **Language works**: each game's log has "the console says "ja", it is told "en-US"". **(console)**
+- **Silksong's noise: the engine mixes 32-bit float into buffers played as 16-bit.** Read from its code: FMOD's
+  `System::init` hands the output plugin the address of the engine's own sample format (main+6ed70: x5 = system+0x7d4); the
+  "FMOD NX Output" start-up function (main+c13bc) only reads it into a field nothing reads (output+0x420) and never writes it;
+  its helper (main+c15e0) opens the AudioOut, writes the rate and the speaker mode (2, stereo) back, and sizes each buffer as
+  channels × sample bytes of the *AudioOut's* format × block length = 2 × 2 × 1024 = 4096 bytes, in an allocation one page
+  larger. Unity reads the engine's format and hands it back unchanged (main+1581e58, main+1581ed8), and the engine's
+  constructor sets it to 5, float (main+6d56c). The mixer (main+49c20) writes samples × channels × the bytes of *that*
+  format: 8192 bytes of float into 4096-byte buffers. **(code)** The console agrees in all it measured: 48000 Hz, 2 channels,
+  format 16-bit, 4096 bytes, buffers 8192 bytes apart. **(console)** The six buffers logged were all zeros (silence at 0 s
+  and 12.8 s), so the float samples themselves were not seen. The change: two words, the output says 16-bit through that
+  address. **(not run yet)**
+- **OoT: memory is not why it is black.** With the third table (told 6574) and the 3072 depth texture nothing is refused:
+  2340 MB mapped beside the heap and 128 MB free after `slot_00/progress.sav`; 59 pictures a second; black for at least a
+  minute. The game sets up `nn::movie` (MediaExtractor, a VideoDecoder) before the save is loaded, and has a MultimediaHeap
+  with a decoder's heap in it. Whether a movie is what should be on the screen is being looked into. **(console)**
+- **Bananza, read whole at the crash (3717 heaps):** VoxelSceneHeap (SubScene, 1500 MB) had 224 MB free, 184 at the least:
+  its pools take 1159 MB and about 117 to 157 MB more are taken from it directly, which the PC run of the set-up code alone
+  did not show. With the 450 MB block the stage asks of it, it needs 1766 MB, not 1580. The scene heap (a frame heap, 1962
+  MB) had 36 MB free: 462 MB outside the voxel heap, 426 taken. Free at every look: GSys 280 MB (it never moved: 226 MB taken
+  since the title), ForStationedResource 121 MB, VoxelSystemDataHeap all 157.5 MB, MultimediaHeap all 80 MB. **(console)**
+  VoxelSystemDataHeap is made as "all its parent can give, less 2.5 MB" (main+545b54). **(code)**
+- **The loader refused Bananza's staged table**: fit.c took a table for the next start only if the game is told of less
+  memory with it. The PC check compared sums and figures and didn't know that rule. Both are changed: the rule allows the
+  same figure, and `prepare.py` runs fit.c itself over a copy of the folder. **(console, then PC)**
+- **A trial times out while a game is being tested for something else**: OoT's table and patches were "on trial" and the runs
+  were ended by hand after about a minute of black screen, before 80 and 90 s: three such starts would have taken a table
+  back that had done its work. A trial is ended from the PC by deleting its files on the card.
+
 ## Other
 - LayeredFS gives nothing for loading these games: the loader already serves every file of the NUP, and no failure was about
   files.

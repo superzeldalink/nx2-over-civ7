@@ -81,11 +81,14 @@ RECIPES = {
         # needs 1766 MB. The scene heap outside it had 36 MB free of 462. The process has 6192 MB since the loader's reader grew:
         # told 6128.
         table=dict(told=6128, sizes={'SubScene': 1536000}),
-        trial=dict(told=6128, sizes={'SubScene': 1812480, 'GSys': 313344, 'StationedResource': 368640},
+        # VoxelSystem: its inner heap is "all the parent can give, less 2.5 MB" (main+545b54..545b6c), so a smaller size reaches
+        # it as it should; all 157.5 MB of it were free at every look of both runs, the stage's voxel set-up included. What a
+        # stage asks of it later is not known: 97.5 MB are left.
+        trial=dict(told=6128, sizes={'SubScene': 1812480, 'GSys': 313344, 'StationedResource': 368640, 'VoxelSystem': 102400},
                    looks=100, was_looks=40,
                    note='made on the PC from the runs of 2026-12-10: the stage\'s voxel heap needs 1766 MB (1316 MB taken at the most, and a 450 MB '
-                        'block): SubScene 1770; GSys 506 -> 306 and StationedResource 440 -> 360 MB (280 and 121 MB of them free at every look) '
-                        'give the scene heap 2240 MB, 470 MB of it outside the voxel heap (462 before, 36 MB of that free)')),
+                        'block): SubScene 1770; GSys 506 -> 306, StationedResource 440 -> 360, VoxelSystem 160 -> 100 MB (280, 121 and 157 MB of '
+                        'them free at every look) give the scene heap 2300 MB, 530 MB of it outside the voxel heap (462 before, 36 MB of that free)')),
     '040057c02159a000': dict(proven=True),   # Nintendo Switch 2 Welcome Tour: its bezel patch runs on the console (2026-12-09)
     # (Hollow Knight: Silksong was here as proven, for its two patches of 2026-12-10 08:25. Since then the sound patch has two more
     # words, the output's sample format, that have not run on a console: on trial again. Put `'040013c00e930000': dict(proven=True)`

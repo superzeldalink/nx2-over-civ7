@@ -63,3 +63,11 @@ Times are local. "Console" = a run on the Switch 2; everything else was done on 
 - 09:16: the staged folders compared with what the console ran (tables by checksum: the same). Silksong's patches marked as
   proven in `prepare.py` (the console had ended their trial; copying it would have started it again). Bananza's trial narrowed
   to the two cuts the readings support (GSys, StationedResource).
+- **Console, second round (about 09:05–09:16), with the 09:09 setup:** "oot, silksong, bananza same". Language works. OoT: no
+  mapping refused any more, still black. Silksong: the logged buffers were silence. Bananza: its table was refused by the
+  loader (the figure told unchanged), so nothing new ran; the reader got the whole tree.
+- 09:20–09:30: the loader takes such a table; `prepare.py` runs the loader's fit.c over a staged trial; Bananza restaged
+  from the whole reading. (A usage limit stopped the work until 12:30.)
+- 12:30–12:50: Silksong's noise read from the code (float mixed into 16-bit buffers) and two words added to its patch; the
+  loader logs buffers that are not silent; OoT's trial ended from the PC; Bananza's VoxelSystem cut backed by the code. Setup
+  of 12:48.

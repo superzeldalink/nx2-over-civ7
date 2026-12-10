@@ -41,6 +41,21 @@
 - **One script, read back and checked** (`prepare.py`): its own check caught that it had picked TotK's Switch 1 table.
 - **No guarantee is honest** without the console. Say what is proven on the console, what on the PC, and what is a guess.
 
+- **A PC check that restates the loader's rule is not a check of the loader.** A staged table passed "sums and figures
+  match" and was refused on the console by a condition of fit.c the check didn't have (2026-12-10: one of the user's starts
+  wasted). What decides on the console is run on the PC itself: `prepare.py` runs fit.c over a copy of the staged folder.
+- **Log what discriminates, at the moment it can.** Six AudioOut buffers picked by their number were all silence: a round
+  spent, nothing learned. Pick by content (the first that are not silent), and print the measure that tells the candidates
+  apart (16-bit steps against float sizes), not just samples.
+- **Before asking for a log, read the code once more for the answer.** Silksong's cause was in the code all along: the
+  pointer taken for "the output format" at the first reading was the speaker mode; following each argument of
+  `System::init`'s call (which register is which address) settled it without the console.
+- **An emulated part is a lower bound.** Bananza's voxel heap was sized from its set-up code run on the PC (1580 MB); the
+  console showed 117 to 157 MB more taken from it by the time it died (1766 MB). Say "at least" and leave room.
+- **A trial that times out belongs to one question.** While a game is tested for something else (a black screen, ended by
+  hand after a minute), its table and patches must not be on trial: three short starts take them back.
+
+## kaiHEN
 ## kaiHEN
 
 - R launches use the title's **own signed** `main.npdm`; a replacement must have the same ACID and ACI0.
