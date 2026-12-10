@@ -214,6 +214,12 @@ Marked **(console)** when seen in a log from the console, **(code)** when read f
   back that had done its work. A trial is ended from the PC by deleting its files on the card.
 
 ## Other
+
+- **A known slip in the loader's reader, not fixed yet** (`heaps.c`, `root_find`; seen 2026-12-10 when writing `memtest.c`): after
+  half a minute without a first heap it looks at every word of the first 256 MB, but it also takes that 256 MB as the end of
+  the game's heap, so a first heap larger than that (all of them so far: 3.7 to 6 GB) is refused there. The way by pages,
+  used first, has found the first heap in every run on the console, so nothing was lost; to be fixed with the next change to
+  the loader (`sz > hi - q` in place of `sz > base + size - q`). **(code)**
 - LayeredFS gives nothing for loading these games: the loader already serves every file of the NUP, and no failure was about
   files.
 - nx2-flow was reported to crash at its first start after a boot and work from the second (2026-12-09). No log of it; open.
