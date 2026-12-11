@@ -466,3 +466,11 @@ id in the entries (a guess at the layout) and found none, so it copied nothing. 
 read so, `nxdmp.gz` copied to `<folder>/report-nxdmp_gz.dat` (each attempt on sessions of its own; read into a mapped buffer,
 else one the service chooses); the system's log only named. Bananza ended as before (the same job).
 
+## Opening the crash dump (2026-12-11, 18:59 run)
+
+The list again (command 6, a buffer the service chooses): `syslog.bin.lz4` 32351 bytes, `nxdmp.gz` 34260 bytes (the 18:59
+run's own crash: 217 ms into main+e8f60's job, the fourth time). The attachment service (the session's command 2) opened, and
+its command 0 with the attachment's id alone (its Open before 20.0.0) closed the session (0xf601). The list's entries no longer
+hold their report's id: the opening may want both. Loader of the 19:03 setup: three ways of opening (the report's id then the
+attachment's, the other way round, the attachment's alone), two of reading, each on sessions of its own; the size not asked.
+
