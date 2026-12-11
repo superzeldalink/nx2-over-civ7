@@ -297,3 +297,32 @@ place. The same place both times: **the table is not what stops it.**
   of 279 MB free). The end at the same line as the run before: the 512x512x46 3D texture, threads 92–98. Deterministic, not
   in the emulator. `gpu=48` in game.cfg is the game's own figure (the host gives 320 MB). Staged: `nowatch` (no stops of the
   main thread by the loader's watch). Faults can't be caught on the retail kernel, so its address stays unknown.
+
+## The emulator round of 2026-12-11 (no console; the user has only Civ VII to host with)
+
+- **OoT can't be played on this PC.** With no graphics card the emulator draws with lavapipe; once the 3D scene of a save is
+  up it draws garbage at a few pictures a minute. Rejecting the 21 compute programs made last, and a new emulator switch that
+  drops all draws and dispatches (`EDEN_NX2_SKIP_GPU_FILE`, local), didn't change that: the work already handed to lavapipe
+  never ends. What the emulator can do: the title (drawn right), loading a save to its first scene with the console's memory,
+  and reading memory there.
+- **What is beside the heap** (NinVirtualAddressHeap, `[main+4e7f460]`, its list at +0x40, nodes 0x58 into each entry, size at
+  +0x30, the file's path at +0x20): the game's files as loaded. 9305 of them, 1944 MB at the first scene: models 911, the shader
+  archive 306 (one file), the UI's common textures 233 (one file), effects 88, Bake probes 90. About 380 MB are of the title's
+  places (Hyrule Field, Lon Lon Ranch, Lake Hylia, the Temple of Time, Kaepora, Malon, Epona), still there in the forest.
+- **The texture pool is full right after the save is loaded:** with the console's table and memory, 1024.2 of the pool's
+  1066.9 MB written at the first scene (the emulator gives memory zeroed: written 64 KB pages, `poolscan.py`). The heap reader
+  can't see inside it (agl's own heap: free shows 0). A pool full from the start fits the missing NPCs, the seller, the token,
+  the scrub's nut, the textures and the glare, and the load that failed at the Kokiri Emerald (state 4: failed).
+- **A mod: the textures without their largest level** (`adhoc/oot-2026-12-11/texmip.py`). The game's textures are
+  BNTX 4.1.1 (platform "Ounc"), 20667 files in romfs/Tex (9 GB packed). In the block-linear form level 1 of a W×H texture is
+  laid as level 0 of a W/2×H/2 one, so the smaller texture is the old one's bytes from level 1 on; only its description, the
+  places of its levels, the data block's size and the relocation table change. A texture is changed only when the model gives
+  back its own table of levels and its size (15168 changed; 1334 left as they are because the model didn't; the rest are
+  arrays, cube maps, single-level ones such as the baked lighting `RBake_*`, or under 512). Their memory: 8048 -> 2100 MB.
+  **With it the first scene writes 527.4 MB of the pool instead of 1024.2.** The title, drawn from those files, looks right.
+  The files are 1.7 GB (`cache/0400486024dec000/texmip/`, made again by the command in prepare.py's recipe), on the
+  card under `nx2-flow/0400486024dec000/mods/Tex/`. The loader lays any number of files over the game's (game.c, tables that
+  grow; rom.c's 8192 is for ports only).
+- **Bananza:** the console's end is a CPU data abort (2168-0002); the threads asked for cores 0–5 and got them, so the cores
+  aren't it. The emulator runs the game without the loader and Civ VII around it, which is all that differs: it can't show
+  this end. Nothing new staged for it.

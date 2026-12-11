@@ -81,7 +81,11 @@ RECIPES = {
         # to its end at 1457 MB as at 1024 (it fills what it gets: its fullness says nothing). No heap refused anything (allocs.txt:
         # couldnt 0). Back to the table of the 28-minute run (the gem), allocs kept on. This game wants more memory than the
         # process over Civ VII has; moving it between its parts gives one part what another loses.
-        table=dict(told=7026, sizes={'TextureHeap': 1048576, 'ゲームグラフィックス': 1504256, 'Actor': 288768, 'ActorInstanceHeap': 204800, 'Foliage': 174080}),
+        # 2026-12-11: TextureHeap 1024 -> 924 MB, ゲームグラフィックス as it was: CreateModelScene (what it has left) 367 -> 467 MB.
+        # With the smaller textures (mods_tree below) the first scene writes 524 of the pool's 967 MB; CreateModelScene had 31 MB
+        # free and asks for 32 MB at a time, and 24 MB less of it ended the game in 3 minutes: now 131 MB free there (the
+        # emulator, the console's memory, the user's save: the scene loads, nothing refused).
+        table=dict(told=7026, sizes={'TextureHeap': 946176, 'ゲームグラフィックス': 1504256, 'Actor': 288768, 'ActorInstanceHeap': 204800, 'Foliage': 174080}),
         proven=True,
         # two pools whose sizes are numbers in the code (allocs.txt: who asked, how much of it was ever taken or written)
         words=[(0x2C00934, movz(0, 248 << 20), movz(0, 168 << 20), 'the foliage pool ("Foliage Scene Heap"): 248 -> 168 MB'),
@@ -98,6 +102,12 @@ RECIPES = {
         # at each texture of a new size (its resolution changes as it plays, 133 lines in seven minutes).
         # allocs (2026-12-11): each heap request refused, and how much of the texture pool was ever written, for the next run.
         files={'nowait': b'', 'allocs': b''},
+        # 2026-12-11: the texture pool is full right after a save is loaded (the emulator with the console's memory: 1024 of
+        # its 1067 MB written at the first scene); the actors that went missing, the textures, the load that failed at the
+        # Kokiri Emerald fit that. 15168 of the game's 20667 textures (all plain 2D ones of 512 by 512 and more) without their
+        # largest level: 8048 -> 2100 MB; the first scene then writes 527 MB of the pool. The files go to mods/Tex/ (1.7 GB).
+        mods_tree=os.path.join(HERE, 'cache', '0400486024dec000', 'texmip'),
+        mods_tree_how='made by: python3 -I adhoc/oot-2026-12-11/texmip.py build <the game\'s nup> cache/0400486024dec000/texmip --min 512',
         deep='oot'),
     '040074a01bf12000': dict(   # Donkey Kong Bananza
         # its heap is all it is told of, cut into Stationed > Sequence > Scene > SubScene; a stage's SubScene is made at its table
@@ -188,6 +198,7 @@ class Plan:
     """what a game's folder of the card is to hold"""
     def __init__(self):
         self.files, self.said, self.checks, self.unknown = {}, [], [], []
+        self.trees = []   # (a folder of the PC's, where its files go under the game's folder): whole folders of files, as they are
         self.kind, self.trial_patches, self.heap = 'no kind known', False, None
     def say(self, s): self.said.append(s)
 
@@ -328,6 +339,10 @@ def plan_heaps(g, plan, tables, a):
             plan.trial_patches = not recipe.get('proven')
             plan.checks.append(('ips', 'exefs_patches', [(at, old, new) for at, old, new, what in recipe['words']]))
     for n, body in recipe.get('files', {}).items(): plan.files[n] = body
+    if recipe.get('mods_tree'):
+        if not os.path.isdir(recipe['mods_tree']): raise SystemExit('the folder of files for mods/ is not there: %s (%s)' % (recipe['mods_tree'], recipe.get('mods_tree_how', '')))
+        plan.trees.append((recipe['mods_tree'], 'mods'))
+        plan.say('mods/ gets the files of %s as they are (%s)' % (recipe['mods_tree'], recipe.get('mods_tree_how', '')))
 
 
 # ---------------------------------------------------------------- Unity, its sound and its movies
@@ -492,6 +507,43 @@ def write(plan, folder, dry):
     return new, gone, same
 
 
+def sync_trees(plan, folder, dry):
+    """the files of plan.trees put under the game's folder (hard links: they are large and never written to); what an earlier
+    run's trees put there and this run's don't have is taken away (their list is <folder>/mods-tree.txt). -> (put, taken away, same)"""
+    import shutil
+    listing = os.path.join(folder, 'mods-tree.txt')
+    before = set(open(listing, encoding='utf-8').read().split('\n')) - {''} if os.path.exists(listing) else set()
+    want = {}
+    for src, under in plan.trees:
+        for root, _, names in os.walk(src):
+            for n in names:
+                rel = under + '/' + os.path.relpath(os.path.join(root, n), src).replace(os.sep, '/')
+                if rel in plan.files: raise SystemExit('%s is both a file made here and one of %s' % (rel, src))
+                want[rel] = os.path.join(root, n)
+    put, same = [], 0
+    for rel, src in sorted(want.items()):
+        dst = os.path.join(folder, *rel.split('/'))
+        if os.path.exists(dst) and (os.path.samefile(dst, src) or (os.path.getsize(dst) == os.path.getsize(src) and open(dst, 'rb').read() == open(src, 'rb').read())):
+            same += 1
+        else:
+            put.append((src, dst))
+    gone = [os.path.join(folder, *rel.split('/')) for rel in sorted(before - set(want))]
+    gone = [p for p in gone if os.path.exists(p)]
+    if dry: return len(put), len(gone), same
+    for p in gone:
+        os.remove(p)
+        try: os.removedirs(os.path.dirname(p))
+        except OSError: pass
+    for src, dst in put:
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        if os.path.exists(dst): os.remove(dst)
+        try: os.link(src, dst)
+        except OSError: shutil.copy2(src, dst)
+    if want: open(listing, 'w', encoding='utf-8').write('\n'.join(sorted(want)) + '\n')
+    elif os.path.exists(listing): os.remove(listing)
+    return len(put), len(gone), same
+
+
 # ---------------------------------------------------------------- what was written, read back
 def ips_hunks(d):
     """a patch file read here, not by the code that wrote it: [(memory offset, bytes)]"""
@@ -652,6 +704,9 @@ def main():
         for p in new: print('  %s: %s (%d bytes)' % ('would write' if a.dry else 'written', os.path.relpath(p, folder), len(plan.files[os.path.relpath(p, folder).replace(os.sep, '/')])))
         for p in gone: print('  %s: %s' % ('would take away' if a.dry else 'taken away', os.path.relpath(p, folder)))
         if same and not new and not gone: print('  all %d files are there already, the same' % same)
+        t_put, t_gone, t_same = sync_trees(plan, folder, a.dry)
+        if t_put or t_gone or t_same:
+            print('  whole folders: %d files %s, %d %s, %d there already' % (t_put, 'to put' if a.dry else 'put', t_gone, 'to take away' if a.dry else 'taken away', t_same))
         good, bad = ([], []) if a.dry and new else check(g, plan, folder, a, os.path.join(work, g.title))
         for s in good: print('  checked: ' + s)
         for s in bad: print('  WRONG: ' + s)

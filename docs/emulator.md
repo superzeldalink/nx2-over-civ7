@@ -213,3 +213,20 @@ then lavapipe stalls, but `read_memory` still answers, so memtest can read the h
 and sheath's heaps there). Next: the same with the console's table and memory (mod cC, `EDEN_NX2_APP_POOL_MIB=6339`), compare
 actors and the pool's written content (`blocks.py --written`), then a table with a larger pool.
 Stutter: the 19:41 loader fixed it on the console (waits of 100 ms or more: 1 in 70 stretches, before 30 in 44).
+
+## 2026-12-11: what the PC can and can't show of OoT, and the scripts for it
+
+- **The first scene is as far as it goes.** After a save's 3D scene appears, lavapipe draws garbage at a few pictures a minute
+  (rejecting the 21 newest compute programs: no change). `EDEN_NX2_SKIP_GPU_FILE=<path>` (a local change to
+  `vk_rasterizer.cpp`, not committed anywhere): while the file is there, draws and dispatches are dropped; it doesn't help once
+  lavapipe has work it never finishes. Memory can still be read there, which is what the tests use.
+- `emu/ootscene.sh <out> <mod folder or -> [NAME=value ...]`: OoT with the console's memory (pool 6339) and the given
+  table mod as `trial-x`, the user's newest save loaded, frames watched 60 s after the scene. `NX2_LOOK=1`: then the heaps
+  (`memtest`, built from the loader's heaps.c) into `<out>/look-1/heaps.txt`, and the texture pool's written pages
+  (`adhoc/oot-2026-12-11/poolscan.py`). It stops the run before (`emustop.sh`) before it clears the mod folder (an
+  emulator still running holds files there), and says when the game ends (its abort, or a fault) instead of waiting.
+- Other mods are put in `run/user/load/0400486024DEC000/<name>/romfs/...` beside `trial-x`; the smaller textures as hard links
+  (`cp -al`, same disk): `tex-x`.
+- Once (09:18), the game ended 12.5 s in, right after opening its save (2162-0001); the save files were untouched and the next
+  start was fine.
+- `emumem.py`: reads of 64 KB are answered; one of 8 MB got "no" (sizes between were not tried).
