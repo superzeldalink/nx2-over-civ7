@@ -15,7 +15,8 @@ E=${NX2_EMU:-../eglantine}
 OUT=$(mkdir -p "$1" && cd "$1" && pwd); FOLDER=$(readlink -f "$2"); NUP=$(readlink -f "$3"); POOL=$4; ROUNDS=$5; MOST=$6; shift 6
 ID=$(basename "$FOLDER"); NAME=$(basename "$NUP")
 SD="$E/run/user/sdmc"
-NRO="$TOP/sd/switch/nx2-flow/nx2-game.nro"; NPDM="$OUT/host-main.npdm"
+# (HOST_NRO: another build of the loader than the card's)
+NRO="${HOST_NRO:-$TOP/sd/switch/nx2-flow/nx2-game.nro}"; NPDM="$OUT/host-main.npdm"
 # (kaiHEN's description allows cores 0 to 2; the console's kernel gives the process cores 0 to 5 all the same (GetInfo
 # CoreMask 3f in the console's log, and the game's thread put on core 5 there): the copy the emulator gets says 0 to 5)
 python3 -I - "$TOP/sd/kaihen/contents/0100c3601518c000/exefs/main.npdm" "$NPDM" <<'PY' || exit 1
@@ -36,7 +37,13 @@ open(sys.argv[2], 'wb').write(d)
 PY
 "$HERE/emustop.sh"
 mkdir -p "$SD/Games/NUP" "$SD/nx2-flow"
-[ -e "$SD/Games/NUP/$NAME" ] || ln "$NUP" "$SD/Games/NUP/$NAME" || { echo "the game file couldn't be linked into the emulator's card"; exit 1; }
+# (where a hard link is refused (a file of another owner, as OoT's NUP is root's), the file is mounted read-only over an empty one
+# inside the emulator's sandbox (emurun.sh's EMU_BIND_FILE): the emulator doesn't read the card's files through a symbolic link)
+[ -L "$SD/Games/NUP/$NAME" ] && rm -f "$SD/Games/NUP/$NAME"
+if [ ! -e "$SD/Games/NUP/$NAME" ] && ! ln "$NUP" "$SD/Games/NUP/$NAME" 2>/dev/null; then
+  : > "$SD/Games/NUP/$NAME" || { echo "the game file couldn't be put on the emulator's card"; exit 1; }
+fi
+[ "$(stat -c %s "$SD/Games/NUP/$NAME")" = "$(stat -c %s "$NUP")" ] || export EMU_BIND_FILE="$(readlink -f "$NUP")|$SD/Games/NUP/$NAME"
 printf 'sdmc:/Games/NUP/%s\n' "$NAME" > "$SD/nx2-flow/next.txt"
 # (with EDEN_NX2_HOST_SPARE_MIB among the switches: the console's spare code pages and kaiHEN's commands for them, so the
 # loader uses them as on the console; without it, nospare: the loader maps the modules through ldr:ro from its heap)

@@ -155,7 +155,10 @@ RECIPES = {
         # free, every heap as in the emulator's run that went on), and the end at the same line as the run before (the 3D texture of
         # 512x512x46, threads 92-98). Deterministic, and not in the emulator: nowatch takes away the loader's watch (it stops the
         # main thread ten times a second for the first two minutes), the one thing of the loader's in the game's way left to try.
-        files={'heapsoften': b'', 'nowatch': b''}),
+        # 2026-12-11 afternoon: nowatch didn't change it (the user: "bananza still fail"). The emulator with the loader hosted as on
+        # the console (hostrun.sh) runs past that point too, so the end is the console's own. recorder: where every busy thread was,
+        # 100 times a second, and the graphics calls, in recorder.dat as the game runs (recorder.py reads it).
+        files={'heapsoften': b'', 'nowatch': b'', 'recorder': b''}),
     '040057c02159a000': dict(proven=True),   # Nintendo Switch 2 Welcome Tour: its bezel patch runs on the console (2026-12-09)
     # Hollow Knight: Silksong: the sound patch with the output's sample format (two more words) ran on the console and held 90 s
     # (log: "the changes of exefs_patches have held (90 s): they stay"); the user: "silksong okay now, audio okay" (2026-12-10 evening).

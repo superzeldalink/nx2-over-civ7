@@ -376,3 +376,27 @@ after it), threads 92–98 on cores 0–2.
 - Found on the way: the console gives the program cores 0–5 whatever kaiHEN's npdm says (0..2); the emulator needed the npdm
   widened. An emulator run where a program faulted at every instruction wrote 18.8 GB of console output and filled the shared
   drive: the output is now cut at 300 MB.
+
+## The recorder for Bananza (2026-12-11 afternoon; emulator, not the console yet)
+
+The user agreed to one more thing for Bananza, in the same setup as OoT's test. `<folder>/recorder` (nx2-flow
+`loader/runtime/recorder.c`): a thread of the loader's on core 3, every 10 ms, asks the kernel how long each game thread has
+run (GetInfo ThreadTickCount); each that ran, or was outside a wait at the last look, and every thread every 200 ms, is stopped
+for an instant and its pc, the game's own return address (the loader's system call entry keeps x29/x30 at sp+144/152) and three
+callers up its frame chain (read only inside the stack's mapping, while stopped) are written; and the newest 16 of the graphics
+calls nvnwatch.c keeps in its ring each look. All into `recorder.dat`, 8 MB written over in turn (64-byte records after a page
+of modules and the watched calls' names), flushed every 50 ms: the last ~2 minutes survive the end. `recorder.py` reads
+it: the busiest threads of the last seconds with where they were, the waiting ones with where they wait, the graphics calls
+begun and not ended.
+
+- **Tried in the emulator, hosted as on the console:** Bananza past the console's end; 56537 looks of threads and 30793
+  graphics calls in 74 s; the report names each thread's place in main/sdk with its callers. The emulator answered 0 for
+  another thread's running time (only its own), so the recorder falls back to every thread every 50 ms when no thread shows
+  any in a second; the emulator now answers as the console's kernel does (a local change), and the console's path was tried so.
+- A kernel keeps a running thread's time as of its last switch: a thread that runs on without being switched shows none, so a
+  thread outside a wait is looked at again whatever its time says.
+- Found on the way: the loader's table of the game's threads held 96 (Bananza makes 98 before its end): now 256.
+- OoT with this loader, hosted in the emulator (first time texhalf runs in the real loader, not the code cave): starts with
+  6195 MB free, textures made smaller as they load, draws, no refusal. The line "the port's own side ends the program:
+  svcExitThread" after the watch's look 1195 is the watch thread ending: the console's log has it too, and the game goes on.
+

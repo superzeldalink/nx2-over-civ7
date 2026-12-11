@@ -18,6 +18,7 @@ Unicorn emulator (`pip install --user unicorn`; those scripts run with plain `py
 | `ips.py` | make and read IPS patches (offsets = memory offset + 0x100) |
 | `oot_pools.py` | OoT's pool sizes found in its code; `trial.py`: stage a table for the loader to try |
 | `heapmap.py`, `lay.py`, `touchmap.py`, `heapscan.py` | lay a log's `[touch]` map and a measured `heaps.txt` over the table |
+| `recorder.py` | a console's `recorder.dat` (`<folder>/recorder`): the busiest threads of the game's last seconds and where they were, those that waited and where, the graphics calls begun and not ended: `python3 -I recorder.py <recorder.dat> --log <log.txt> [--last <ms>] [--all]` |
 | `npdm_sysres.py` | set the system resource size of a `main.npdm` (the word at 0x14 of its header, outside the signature). `python3 -I npdm_sysres.py kaihen-original/bin/game/main.npdm <out> 24` gives the bytes that are on the card |
 | `adhoc/` | the one-off scripts used while reading the games' code (disassembly with names, strings and their references, …), kept as they were; see its README |
 | `cache/` | unpacked `main` images, remade when missing (not in git: game code) |

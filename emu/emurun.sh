@@ -11,7 +11,11 @@ E=${NX2_EMU:-../eglantine}; S=${NX2_EMU_SOCK:-/var/tmp/nx2-emu}
 HERE=$(cd "$(dirname "$0")" && pwd)
 MODE=$1; SECONDS_MOST=$2; GAME=$(readlink -f "$3"); shift 3
 mkdir -p "$S" "$E/run"; chmod 700 "$S"; rm -f "$S/dbg.sock"
+# (EMU_BIND_FILE="<file>|<path>": that file read-only at that path inside, over an empty file there; for a game file that can't be
+# hard-linked into the emulator's card, which doesn't read through a symbolic link)
+EXTRA=()
+if [ -n "${EMU_BIND_FILE:-}" ]; then EXTRA=(--ro-bind "${EMU_BIND_FILE%%|*}" "${EMU_BIND_FILE#*|}"); fi
 exec bwrap --unshare-net --unshare-ipc --unshare-pid --die-with-parent \
-  --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp --bind "$E/run" "$E/run" --bind "$S" "$S" --chdir "$E/run" \
+  --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp --bind "$E/run" "$E/run" --bind "$S" "$S" ${EXTRA[@]+"${EXTRA[@]}"} --chdir "$E/run" \
   --setenv XDG_RUNTIME_DIR /tmp/xdg --setenv SDL_AUDIODRIVER dummy --setenv EDEN_NX2_DEBUG_SERVER 127.0.0.1:6545 \
   /bin/bash "$HERE/emuinner.sh" "$E" "$S" "$HERE" "$MODE" "$SECONDS_MOST" "$GAME" "$@"

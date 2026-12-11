@@ -2,6 +2,8 @@
 # emuinner.sh: what emurun.sh runs inside the sandbox (not for running by hand).
 set -u
 E=$1; S=$2; HERE=$3; MODE=$4; MOST=$5; GAME=$6; shift 6
+# (a file mounted for this run, emurun.sh's EMU_BIND_FILE: what the sandbox sees there, for the record)
+if [ -n "${EMU_BIND_FILE:-}" ]; then stat -c '%s bytes: %n' "${EMU_BIND_FILE#*|}" > "$E/run/bind-check.txt" 2>&1 || true; fi
 for kv in "$@"; do export "$kv"; done
 mkdir -p /tmp/xdg; chmod 700 /tmp/xdg
 # (the emulator saves what a run was started with as its settings: each run starts from the kept copy, if there is one)

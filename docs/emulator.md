@@ -273,3 +273,17 @@ a program that faulted at every instruction once wrote 18.8 GB in 150 s and fill
 
 Not reproducible here: the console's kernel and its memory hardware (caches, exclusive accesses on uncached memory), the
 Switch 2 compatibility layer's own code (the emulator answers the services itself), and Civ VII's 69 MB of other modules.
+
+Later the same afternoon (the recorder, OoT hosted):
+- `HOST_NRO=<nro>` runs another build of the loader than the card's.
+- A game file this user can't hard-link (OoT's NUP is root's) is mounted read-only over an empty file in the sandbox
+  (`EMU_BIND_FILE="<file>|<path>"` in emurun.sh; hostrun.sh does it by itself); the emulator doesn't read the card through a
+  symbolic link, and it opened every card file to read and write, which a read-only file refuses: it now falls back to reading
+  (`vfs_real.cpp`, local). `bind-check.txt` in `run/` says what the sandbox saw there.
+- The emulator answers another thread's running time (GetInfo ThreadTickCount) as the console's kernel does (`svc_info.cpp`,
+  local); it answered 0.
+- **Don't put the word `emuinner.sh` in a command that also starts or stops a run:** `emustop.sh` ends every process whose
+  command line has it, which ended the calling shell itself (exit 144) while the run went on.
+- OoT hosted: pool 7120 gives its 6195 MB free too; it starts and draws; the screenshots of `emudrive.sh` don't reach the
+  emulator's debug socket in this mode (`shot-*.txt` hold the error).
+
