@@ -283,3 +283,17 @@ place. The same place both times: **the table is not what stops it.**
 - **Bananza with the 180 MB trial:** further than before (threads 92–98, the stage's set-up, the code the emulator faulted in),
   then the end some 45–55 s in; the emulator with the same table and heap ran 280 s past it. The last heaps.txt was the
   title's. The loader's `<folder>/heapsoften` (new) writes heaps.txt at every look for five minutes; staged for Bananza.
+
+## The morning round of 2026-12-11 (setup of 00:44, console)
+
+- **OoT, told 7426 (texture pool 1424 MB):** the abort after 4.5 minutes, just after 28 mappings beside the heap were refused
+  with the process at 0 KB free. The cache beside the heap wants ~1840 MB whatever it gets; the 128 MB left at told 7026 were
+  only what it didn't want. The texture pool was written to its end at 1457 MB as at 1024: it fills what it is given, so its
+  fullness says nothing. No heap refused a request (allocs.txt: couldnt 0). **(console)** Back to the 28-minute table (the
+  known-good set's, same bytes), `allocs` on. OoT wants more memory than the process over Civ VII has (6869 MB); a native
+  Switch 2 host (~9100 MB, [nx2-flow-lazy-memory] note) is the lever that is left.
+- **Bananza with heapsoften:** the last reading was written as the game ended (58 s): no heap short (the scene heap 257 MB
+  free; every heap as in the emulator's run that went on; VoxelSceneTempResourceHeap, only on the console at that moment, 277.7
+  of 279 MB free). The end at the same line as the run before: the 512x512x46 3D texture, threads 92–98. Deterministic, not
+  in the emulator. `gpu=48` in game.cfg is the game's own figure (the host gives 320 MB). Staged: `nowatch` (no stops of the
+  main thread by the loader's watch). Faults can't be caught on the retail kernel, so its address stays unknown.

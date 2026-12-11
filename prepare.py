@@ -75,7 +75,13 @@ RECIPES = {
         # free whatever it has (every console run), so it is the one that can give. The actors' heap keeps ModuleSystem's 38 MB
         # (238 MB). In the emulator with the console's memory and the user's save: the scene loads; the mappings refused beside
         # the heap come in one burst at the save's load (378, 156 before) and stop; CreateModelScene 31.4 MB free again.
-        table=dict(told=7426, sizes={'TextureHeap': 1458176, 'ゲームグラフィックス': 1913856, 'Actor': 327680, 'ActorInstanceHeap': 243712, 'Foliage': 174080}),
+        # 2026-12-11 morning (console, the table just above: told 7426): the abort again, after 4.5 minutes, right after 28 mappings
+        # beside the heap were refused with the process at 0 KB free. The cache there is not one that gives way: it wants some
+        # 1840 MB whatever it has (at told 7026 the 128 MB left over was what it didn't want), and the texture pool was written
+        # to its end at 1457 MB as at 1024 (it fills what it gets: its fullness says nothing). No heap refused anything (allocs.txt:
+        # couldnt 0). Back to the table of the 28-minute run (the gem), allocs kept on. This game wants more memory than the
+        # process over Civ VII has; moving it between its parts gives one part what another loses.
+        table=dict(told=7026, sizes={'TextureHeap': 1048576, 'ゲームグラフィックス': 1504256, 'Actor': 288768, 'ActorInstanceHeap': 204800, 'Foliage': 174080}),
         proven=True,
         # two pools whose sizes are numbers in the code (allocs.txt: who asked, how much of it was ever taken or written)
         words=[(0x2C00934, movz(0, 248 << 20), movz(0, 168 << 20), 'the foliage pool ("Foliage Scene Heap"): 248 -> 168 MB'),
@@ -133,7 +139,11 @@ RECIPES = {
         # 2026-12-11: with this trial the console got further (seven more worker threads, the stage's set-up) and still ended,
         # some 45-55 s in, while the emulator with the same table and heap ran 280 s past it. The last heaps.txt was from the
         # title (written every 10 s): heapsoften has it written every second for five minutes, so the next one is from the end.
-        files={'heapsoften': b''}),
+        # 2026-12-11 morning: heapsoften's last reading, written as the game ended (58 s): no heap short (the stage's scene heap 257 MB
+        # free, every heap as in the emulator's run that went on), and the end at the same line as the run before (the 3D texture of
+        # 512x512x46, threads 92-98). Deterministic, and not in the emulator: nowatch takes away the loader's watch (it stops the
+        # main thread ten times a second for the first two minutes), the one thing of the loader's in the game's way left to try.
+        files={'heapsoften': b'', 'nowatch': b''}),
     '040057c02159a000': dict(proven=True),   # Nintendo Switch 2 Welcome Tour: its bezel patch runs on the console (2026-12-09)
     # Hollow Knight: Silksong: the sound patch with the output's sample format (two more words) ran on the console and held 90 s
     # (log: "the changes of exefs_patches have held (90 s): they stay"); the user: "silksong okay now, audio okay" (2026-12-10 evening).
@@ -442,7 +452,7 @@ def plan_bezel(g, plan, a):
 
 
 # ---------------------------------------------------------------- the card folder
-OURS = ('told', 'heap-less', 'fit-next.zs', 'fit-next.txt', 'fit-state.txt', 'fit-before.zs', 'patch-trial', 'allocs', 'opens', 'heapsay', 'nowait', 'heapsoften')   # (files of a folder this script puts or takes away)
+OURS = ('told', 'heap-less', 'fit-next.zs', 'fit-next.txt', 'fit-state.txt', 'fit-before.zs', 'patch-trial', 'allocs', 'opens', 'heapsay', 'nowait', 'heapsoften', 'nowatch')   # (files of a folder this script puts or takes away)
 
 
 def keep(folder, paths):
