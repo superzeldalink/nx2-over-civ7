@@ -524,4 +524,8 @@ and 43-82 s. The 28-minute run of 2026-12-10 had the same told (7026) and the sa
 Texture pool written to 957 of 967 MB (it fills what it gets). CreateModelScene: at least 99.4 MB left after every request
 (allocs.txt), so its most was 368 MB of 467. The "KB mapped so" of the loader's lines is not the total mapped (an unmap of a
 range not all mapped is taken whole): it falls to 0. Change: told 6826, the pool 788 MB, CreateModelScene 403 MB.
+- The register recorder, more (2026-12-11 night; emulator h-3, h-4): each look after the job flushed, `points` (what x0-x30
+  and pc point at: heap rw-, stack, code, or nothing; a plain number in the address range shows as nothing too), the other
+  threads every tenth look (22 times each over the 610 ms there). In the emulator thread 58 can't be looked at a few looks
+  after the job (50 failures in a row: a wait, likely): it is followed 9 looks past it there.
 

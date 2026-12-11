@@ -108,6 +108,21 @@ def call_name(h, what):
 
 
 REG_V = list(range(8)) + list(range(16, 27))
+KINDS = {1: 'io', 2: 'static', 3: 'code', 4: 'code data', 5: 'heap', 6: 'shared', 8: 'alias code', 9: 'alias code data', 0xA: 'ipc',
+         0xB: 'stack', 0xC: 'thread local', 0xD: 'transfer', 0xE: 'process', 0x10: 'shared code', 0x11: 'inaccessible', 0x12: 'non-secure ipc',
+         0x13: 'non-device ipc', 0x14: 'kernel', 0x15: 'gpu'}
+
+
+def pointed(b):
+    """regs.dat's byte for what a register points at (recorder.c points_at): '' not an address, else where."""
+    if b == 0:
+        return ''
+    if b == 0xFE:
+        return 'NOTHING THERE'
+    if b == 0xFF:
+        return '(not asked)'
+    perm = ''.join(c if b & m else '-' for c, m in (('r', 1), ('w', 2), ('x', 4)))
+    return '%s %s' % (KINDS.get(b >> 3, 'kind %x' % (b >> 3)), perm)
 
 
 def show_regs(path, mods, names, last):
@@ -132,7 +147,8 @@ def show_regs(path, mods, names, last):
         fpcr, fpsr = struct.unpack_from('<2I', data, at + 48)
         x = struct.unpack_from('<31Q', data, at + 56)
         v = [data[at + 304 + 16 * j:at + 320 + 16 * j] for j in range(19)]
-        regs.append(dict(ms=ms, slot=slot, seq=seq, psr=psr, tick=tick, ran=ran, pc=pc, sp=sp, fpcr=fpcr, fpsr=fpsr, x=x, v=v))
+        points = data[at + 608:at + 640]
+        regs.append(dict(ms=ms, slot=slot, seq=seq, psr=psr, tick=tick, ran=ran, pc=pc, sp=sp, fpcr=fpcr, fpsr=fpsr, x=x, v=v, points=points))
     regs.sort(key=lambda r: r['seq'])
     print('\nregs.dat: %s+%x..%x, a look about every %u us; %d looks kept, %d stretches ended (the head says seq %d)' % (
         module, off_from, off_to, hot_us, len(regs), periods, seq_head))
@@ -148,16 +164,21 @@ def show_regs(path, mods, names, last):
     for st in stretches:
         print('  %s: %d looks from %.3f s to %.3f s' % (names.get(st[0]['slot'], 'slot %d' % st[0]['slot']), len(st), st[0]['ms'] / 1000,
                                                        st[-1]['ms'] / 1000))
-    print('the last stretch, by place (look, ms, pc):')
+    print('the last stretch, by place (look, ms, pc; registers pointing at nothing):')
     for r in stretches[-1][-200:]:
-        print('  %6d %9.3f  %s  lr %s' % (r['seq'], r['ms'] / 1000, where(mods, r['pc']), where(mods, r['x'][30])))
+        bad = [('x%d' % j if j < 31 else 'pc') for j in range(32) if r['points'][j] == 0xFE]
+        print('  %6d %9.3f  %s  lr %s%s' % (r['seq'], r['ms'] / 1000, where(mods, r['pc']), where(mods, r['x'][30]),
+                                          '  NOTHING AT ' + ' '.join(bad) if bad else ''))
     for r in regs[-last:]:
         print('\nlook %d at %.3f s, %s, pc %s, sp %x, psr %x, fpcr %x, fpsr %x, ran %d ticks' % (
             r['seq'], r['ms'] / 1000, names.get(r['slot'], 'slot %d' % r['slot']), where(mods, r['pc']), r['sp'], r['psr'], r['fpcr'],
             r['fpsr'], r['ran']))
         for k in range(0, 31, 4):
-            print('  ' + '  '.join('x%-2d %16x %-14s' % (j, r['x'][j], where(mods, r['x'][j]) if where(mods, r['x'][j]) != '%x' % (r['x'][j] & MASK) else '')
-                                   for j in range(k, min(k + 4, 31))))
+            print('  ' + '  '.join('x%-2d %16x %-22s' % (j, r['x'][j], where(mods, r['x'][j]) if where(mods, r['x'][j]) != '%x' % (r['x'][j] & MASK)
+                                                         else pointed(r['points'][j])) for j in range(k, min(k + 4, 31))))
+        bad = [('x%d' % j if j < 31 else 'pc') for j in range(32) if r['points'][j] == 0xFE]
+        if bad:
+            print('  pointing at nothing: ' + ', '.join(bad))
         for j, b in enumerate(r['v']):
             f = struct.unpack('<4f', b)
             print('  v%-2d %s  (%s)' % (REG_V[j], b[::-1].hex(), ' '.join('%.6g' % z for z in f)))
