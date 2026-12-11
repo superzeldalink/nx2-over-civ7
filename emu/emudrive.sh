@@ -23,6 +23,10 @@ for n in $(seq -w 1 "$ROUNDS"); do
     NX2_FOLDER="$OUT/look-$n" "$OUT/memtest" --looks 1 --title "$TITLE" python3 -I "$HERE/emumem.py" --server "$S" --log "$E/run/run.log" > "$OUT/look-$n/out.txt" 2>&1
     heaps=$(sed -n 's/^look 1: \([0-9]*\) heaps.*/\1/p' "$OUT/look-$n/out.txt")
     if [ "${EMU_MAPPED:-0}" = 1 ]; then timeout 90 python3 -I "$HERE/emumapped.py" --server "$S" > "$OUT/mapped-$n.txt" 2>&1; fi
+    # (EMU_POOLSCAN=1: how much of the texture pool has been written, by poolscan.py, from the heaps just read)
+    if [ "${EMU_POOLSCAN:-0}" = 1 ] && [ -f "$OUT/look-$n/heaps.txt" ]; then
+      timeout 600 python3 -I "$TOP/adhoc/oot-2026-12-11/poolscan.py" "$S" "$E/run/run.log" "$OUT/look-$n/heaps.txt" > "$OUT/look-$n/pool.txt" 2>&1
+    fi
   fi
   echo "round $n: at ${up:-?} s, ${pres:-?} frames shown; input $in, screenshot $sh, heaps ${heaps:-none}" >> "$OUT/progress.txt"
 done

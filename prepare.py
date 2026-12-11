@@ -149,7 +149,7 @@ RECIPES = {
         # 306, ForStationedResource 309 of 350, StationedLayoutResource 269 of 300, ForLocalizeResource 17 of 41, VoxelSystemData
         # 6.6 of 97.5, ForPlayerResourceHeap 277 of 345 (it grew during the stage load: 20 MB only); and told 6128 -> 6168 (the
         # process kept 67 MB free beside the heap, and nothing took any of it in either run).
-        trial=dict(told=6168, sizes={'SubScene': 1935360, 'GSys': 246784, 'StationedResource': 348160, 'VoxelSystem': 61440,
+        trial=dict(told=6168, sizes={'SubScene': 2242560, 'StationedResourceTexture': 409600, 'GSys': 246784, 'StationedResource': 348160, 'VoxelSystem': 61440,
                                      'StationedLayoutResource': 286720, 'LocalizeResource': 31744, 'PlayerResource': 337920,
                                      'SequenceResource': 10240, 'Font': 25600},
                    looks=100, was_looks=40,
@@ -158,7 +158,8 @@ RECIPES = {
                         'StationedResource 360 -> 340, StationedLayoutResource 300 -> 280, LocalizeResource 41 -> 31, VoxelSystem 100 -> 80, '
                         'PlayerResource 360 -> 340 MB; told 6128 -> 6168 MB (67 MB were free beside the heap). 2026-12-11 late: the voxel '
                         'heap (SubScene) 1770 -> 1890 MB so that the stage\'s 450 MB voxel block is given (it was refused), from SequenceResource '
-                        '30 -> 10, VoxelSystem 80 -> 60, GSys 256 -> 241, PlayerResource 340 -> 330, Font 30 -> 25 MB'),
+                        '30 -> 10, VoxelSystem 80 -> 60, GSys 256 -> 241, PlayerResource 340 -> 330, Font 30 -> 25 MB. 2026-12-11 night: textures '
+                        'halved as they load (texhalf), the texture pool 700 -> 400 MB, the voxel heap 1890 -> 2190 MB for the second stage'),
         # 2026-12-11: with this trial the console got further (seven more worker threads, the stage's set-up) and still ended,
         # some 45-55 s in, while the emulator with the same table and heap ran 280 s past it. The last heaps.txt was from the
         # title (written every 10 s): heapsoften has it written every second for five minutes, so the next one is from the end.
@@ -192,7 +193,24 @@ RECIPES = {
         # 340 -> 330 (47.8 free; it grows with what the player has: watch), Font 30 -> 25 (12 free). allocs: the console's
         # allocation log for Bananza, to see the block given there. recorder's walk: the list at main+3cfb28 read while thread 58
         # is in it (recorder.c walk_read).
-        files={'nowait': b'', 'nowatch': b'', 'allocs': b'', 'recorder': b'hot main e8f60 ec890 walk 3cfb28 3cfc1c\n'}),
+        # 2026-12-11 night (the console, 21:09-21:16, the setup of 20:52): the 450 MB block given, thread 58's job passed, the first
+        # stage played 7 minutes. Then the second stage (UnderLevelStage): a new scene heap and voxel heap of 1890 MB whose pools
+        # take more than the first stage's (Fixed 300 not 160, TempResource 330 not 280), 532 MB free before its octree heap (250)
+        # and the 450 MB block: some 170 MB short, and the 40+40+20+20 MB loads after; the game ended 424.6 s in, while the
+        # loader's threads read its files. The voxel heap wants some 2190 MB for that stage (the game's own table of stages,
+        # RSDB/VoxelHeapSize: main levels need far more, 2400-2500). The room: the texture pool (StationedResourceTexture, 700 MB,
+        # agl::TextureDataMgr's) was written 345 MB deep at the first stage in the emulator (p-3; the console's allocation log: 355
+        # MB at 150 s), and 199 MB with the textures halved as they load (p-5, texhalf as OoT's: 2D textures of both sides 512 or
+        # more lose their largest level). 700 -> 400 MB leaves 200 MB over that; SubScene 1890 -> 2190 MB. A stage with more
+        # textures than the first could fill the pool: watch for missing textures. recorder without "hot": thread 58's job is
+        # passed; where every busy thread was, as before.
+        files={'nowait': b'', 'nowatch': b'', 'allocs': b'', 'recorder': b'', 'texhalf': b''}),
+    # Metroid Prime 4 Beyond (2026-12-11, its first start on the console, nothing staged for it): a black screen, no end. Its
+    # SDK started, the save mounted, the language asked; then a transfer memory of 12 MB, and the main thread waited in a
+    # message to a service (the loader's send_sync) for the two minutes the watch looked. 4 threads, no graphics call. Its heap
+    # 6126 MB (6144 asked first: refused). No table of heaps of the kind heaps.c reads. ipclog: every message to a service
+    # said, as it is sent too (svc.c), so the one that never comes back is named.
+    '010019a01e2f2000': dict(files={'ipclog': b''}),
     '040057c02159a000': dict(proven=True),   # Nintendo Switch 2 Welcome Tour: its bezel patch runs on the console (2026-12-09)
     # Hollow Knight: Silksong: the sound patch with the output's sample format (two more words) ran on the console and held 90 s
     # (log: "the changes of exefs_patches have held (90 s): they stay"); the user: "silksong okay now, audio okay" (2026-12-10 evening).
@@ -737,6 +755,9 @@ def main():
         if tables: plan_heaps(g, plan, tables, a)
         elif 'romfs/boot.nbinit' in g.paths and b'bezel' in g.read('romfs/boot.nbinit'): plan_bezel(g, plan, a)
         elif any(p.startswith('romfs/Data/') for p in g.paths) and b'UnityPlayer' in g.main()[0] or b'FMOD Ounce Output' in g.main()[0]: plan_unity(g, plan, a)
+        if not plan.files and RECIPES.get(g.title, {}).get('files'):   # (a game none of the above knows: its recipe's switches only)
+            plan.kind = 'switches only'
+            for n, body in RECIPES[g.title]['files'].items(): plan.files[n] = body
         print('  %s' % plan.kind)
         for s in plan.said: print('  ' + s)
         new, gone, same = write(plan, folder, a.dry)

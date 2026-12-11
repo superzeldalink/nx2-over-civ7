@@ -559,3 +559,31 @@ by caller and says it with the refusals. Not yet known: whether the refusals hur
 - recorder.c's list read (walk_read): checked on garbage pointers in the emulator (walk ranges of all of main, h-5 and h-6):
   unaligned or unmapped pointers are marked, never read.
 
+
+## Bananza's second stage, and its textures halved (2026-12-11, 21:09-21:16 run and the emulator)
+
+- The console (the 20:52 setup): the 450 MB voxel block given, thread 58's job passed at 43.6 s, the first stage played 7
+  minutes. Then the second stage (UnderLevelStage): a new voxel heap of 1890 MB whose pools are larger than the first stage's
+  (VoxelSceneFixed 300 not 160, TempResource 330 not 280, and its octree heap 250 not 200, by the game's own table of stages,
+  `romfs/RSDB/VoxelHeapSize.Product.200.rstbl.byml.zs`): 532 MB free before the octree heap and the 450 MB block. The game
+  ended 424.6 s in. The first stage ended with 137.8 MB free in its voxel heap; the second needs some 240 MB more than it.
+- The other heaps around it weren't short: the stage's scene resource heaps 80-200 MB free, the trimmed heaps all with room.
+- The texture pool (StationedResourceTexture 700 MB, agl::TextureDataMgr's): written 345 MB deep at the first stage in the
+  emulator (p-3), 355 MB on the console (the allocation log's zero pages at 150 s). With texhalf (as OoT's) 199 MB (p-5):
+  42% less. `texhalf` "dry" counted 750+ files at the first stage, 167 MB of textures that would be 43 MB.
+- So the pool 700 -> 400 MB and the voxel heap 1890 -> 2190 MB (p-7: the scene heap around it 300 MB larger, exactly; the
+  block given with 875 MB in one piece; 0 of the stage's loads refused, 151 before). The second stage should keep some 200 MB.
+- Not enough for every stage: by the same sum the main levels (Forest, Island, Storm in the game's table: Raw, Hermite,
+  octree and fixed heaps 530-560 MB larger than the first stage's) would be some 100-130 MB short with 2190. Room left to
+  take: the pool further (199 used at the first stage; what a larger stage puts there is not known), or a heap moved out
+  into the loader's spare code pages (380 MB free, outside the game's heap): not done.
+- This PC draws the 2D screens only (the loading screen with texhalf is as without); how the stage looks with halved textures
+  is seen on the console first.
+
+## Metroid Prime 4: the black screen (2026-12-11, 21:17 run)
+
+No recipe; told 6126. The SDK started, the save mounted, the language asked; then `nv::InitializeGraphics` made one transfer
+memory of 12 MB (access 0), where OoT and Bananza make two small ones (0x1000 access 3, 0x2000 access 1): the older way of
+starting the graphics driver. The main thread then waited in a message to a service for the two minutes watched (the loader's
+send_sync). `ipclog` names it next time. If the driver won't take the older start inside Civ VII's process, it may not be
+fixable from the loader.
