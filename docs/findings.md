@@ -354,3 +354,25 @@ the game loads each texture file: `<folder>/texhalf` (nx2-flow `loader/runtime/t
   that). Stock texture files, the console's memory, the user's save: **the pool's use at the first scene 527.6 MB** (stock
   1046.9, the files 523.6); CreateModelScene 131.4 MB free; nothing refused; the game moving; the title drawn right.
 - Not known: how the textures look in play (the PC can't draw it), and whether a later place needs more than the pool's 967 MB.
+
+## Bananza through the loader, hosted as on the console (2026-12-11 afternoon; emulator)
+
+The user asked whether the console's setup (the loader inside Civ VII) could be reproduced on the PC. The Civ VII NSP isn't
+needed: kaiHEN replaces its code, and only its `main.npdm` is left, which is on the card. What the emulator now gives the
+loader (`emu/hostrun.sh`, docs/emulator.md): kaiHEN's process description, Switch 2 mode, kaiHEN's `ldr:ro` session,
+the 508 MB of code without access and kaiHEN's two commands for it, remote memory 320 MB, and the console's 6195 MB free.
+The loader's own lines then match the console's: `[spare]` 451 MB its memory and 56 MB for the modules, `main` and `sdk` in
+place inside the block, the same room figures, the same system calls (also Switch 2's 0x80 and the uncached 2-page block
+after it), threads 92–98 on cores 0–2.
+
+- **The game goes on past the console's end** (the 512x512x46 texture and threads 92–98): the 960x540, 1920x1080 and
+  1368x1368 targets that come next are made, and no memory access of the CPU's is bad (no "Unmapped" read or write in the
+  emulator's log). Same as without the block (run h2) and without the loader.
+- **So the end comes from what only the console has:** its kernel, its GPU and driver behind the game's own NVN, the memory
+  hardware (cache kinds; an uncached page behaves differently for some instructions), or its speed (the emulator draws 1
+  picture a second here). The emulator can't show which.
+- **kaiHEN has no debugger part** (`attach` hands the game's process to plugins through RO; nothing uses the debug system
+  calls), so the fault's address can't be read on the console either: the retail kernel hands no fault to the program.
+- Found on the way: the console gives the program cores 0–5 whatever kaiHEN's npdm says (0..2); the emulator needed the npdm
+  widened. An emulator run where a program faulted at every instruction wrote 18.8 GB of console output and filled the shared
+  drive: the output is now cut at 300 MB.

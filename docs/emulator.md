@@ -244,3 +244,32 @@ import's link at the block, and end the block with a jump to the link.
 Two things learned on the way: `ootscene.sh` now tries for 30 s to take the old trial mod away (the network drive keeps a
 stopped emulator's files a few seconds); and a wait loop of `pgrep -f "<its own words>"` finds itself and never ends: write
 the pattern as `[o]otscene.sh ...`.
+
+## The loader itself, hosted as on the console (2026-12-11, afternoon)
+
+`emu/hostrun.sh <out> <game folder> <nup> <pool MiB> <rounds> <seconds> [NAME=value ...]` runs the card's own loader
+(`sd/switch/nx2-flow/nx2-game.nro`) in the emulator the way the console starts it, and the loader starts the game from the NUP:
+
+- **The process description:** kaiHEN's `main.npdm` for Civ VII (`sd/kaihen/contents/0100c3601518c000/exefs/`), with its
+  cores widened from 0..2 to 0..5. The console hands the program cores 0–5 (`GetInfo` CoreMask `3f`) whatever the npdm says,
+  and Bananza's seventh thread asks for core 5: with 0..2 the emulator refused it (e201) and the game ended.
+- **Switch 2 mode** for a homebrew program (`EDEN_NX2_HOST_SWITCH2`), so the SDK's Switch 2 paths are taken as on the console.
+- **kaiHEN's `ldr:ro` session** handed to the program at start, as hbloader's OverrideService entry (`EDEN_NX2_HOST_RO=1`), with
+  no NRR hash checks (kaiHEN has none), registered for the program at its first request.
+- **The 508 MB of code without access** that a Switch 1 title's compatibility modules leave in the console's process
+  (`EDEN_NX2_HOST_SPARE_MIB=508`), near the top of the alias code region, counted as the program's code in use as the console
+  counts it, and **kaiHEN's two commands** for it (65020 ProtectSpareCode, 65021 WriteSpareCode, same checks: static code, no
+  access, no attribute). With it the loader logs the same `[spare]` lines as on the console (451 MB its memory, 56 MB the game's
+  modules in place) and places `main` and `sdk` inside it. Without the switch, `nospare` is written and the modules go through
+  `ldr:ro` from the heap.
+- **Remote memory 320 MB** (`EDEN_NX2_REMOTE_MIB=320`; the console's figure).
+- **Memory:** pool 7120 MiB gives the console's 6195 MB free at the start (the console has 69 MB more in use beside it, which
+  the emulator can't place: its total is 6800 against 6869). Without the block, pool 6747.
+
+The changes to the emulator's source are kept in `emu/lichii-host.patch` (`git apply` in `lichii-src`). Also new:
+`EMU_GDB=1` runs the emulator under gdb (a backtrace when it crashes itself), `EMU_LOG="<filter>"` sets its log filter (for
+instance `*:Info Loader:Debug Service.FS:Debug` shows every file the program opens), and its console output is cut at 300 MB:
+a program that faulted at every instruction once wrote 18.8 GB in 150 s and filled the shared drive.
+
+Not reproducible here: the console's kernel and its memory hardware (caches, exclusive accesses on uncached memory), the
+Switch 2 compatibility layer's own code (the emulator answers the services itself), and Civ VII's 69 MB of other modules.

@@ -1,0 +1,466 @@
+diff --git a/src/core/core.cpp b/src/core/core.cpp
+index 09013b5..cf102b5 100644
+--- a/src/core/core.cpp
++++ b/src/core/core.cpp
+@@ -511,8 +511,15 @@ struct System::Impl {
+         }
+ 
+         const auto file = GetGameFileFromPath(virtual_filesystem, filepath);
+-        const auto switch2_program_id =
++        auto switch2_program_id =
+             FindSwitch2Program(system, file, params.program_id, params.program_index);
++        // EDEN_NX2_HOST_SWITCH2=<program id, hex>: a program that isn't one (nx2-flow's loader, a homebrew
++        // NRO, as it runs over a host on a Switch 2) taken as a Switch 2 program of that id. Local, nx2-flow bench.
++        if (!switch2_program_id) {
++            if (const char* text = std::getenv("EDEN_NX2_HOST_SWITCH2"); text && *text) {
++                switch2_program_id = std::strtoull(text, nullptr, 16);
++            }
++        }
+         const bool switch2_program = switch2_program_id.has_value();
+         Kernel::KSystemControl::SetApplicationProgramId(switch2_program_id.value_or(0));
+         Settings::SetCurrentProgramIsSwitch2(switch2_program);
+diff --git a/src/core/file_sys/program_metadata.h b/src/core/file_sys/program_metadata.h
+index 8238fc9..36916e1 100644
+--- a/src/core/file_sys/program_metadata.h
++++ b/src/core/file_sys/program_metadata.h
+@@ -77,6 +77,10 @@ public:
+     bool IsSwitch2() const {
+         return is_switch2;
+     }
++    /// (nx2-flow bench, local: a homebrew host started as a Switch 2 program; EDEN_NX2_HOST_SWITCH2)
++    void SetSwitch2(bool value) {
++        is_switch2 = value;
++    }
+     ProgramAddressSpaceType GetAddressSpaceType() const;
+     u8 GetMainThreadPriority() const;
+     u8 GetMainThreadCore() const;
+diff --git a/src/core/hle/kernel/board/nintendo/nx/k_system_control.cpp b/src/core/hle/kernel/board/nintendo/nx/k_system_control.cpp
+index 4a32d9a..01b6416 100644
+--- a/src/core/hle/kernel/board/nintendo/nx/k_system_control.cpp
++++ b/src/core/hle/kernel/board/nintendo/nx/k_system_control.cpp
+@@ -3,6 +3,7 @@
+ 
+ // SPDX-License-Identifier: GPL-2.0-or-later
+ 
++#include <cstdlib>
+ #include <random>
+ 
+ #include "common/literals.h"
+@@ -127,6 +128,15 @@ void KSystemControl::SetApplicationProgramId(u64 program_id) {
+ }
+ 
+ size_t KSystemControl::Nx2RemoteMemorySize() {
++    // EDEN_NX2_REMOTE_MIB=<MiB>: remote memory of that size for any program (a console's, as nx2-flow's loader
++    // finds it over Civ VII: 320 MB; out of the pool EDEN_NX2_APP_POOL_MIB gives). Local, nx2-flow bench.
++    static const size_t forced = [] {
++        const char* text = std::getenv("EDEN_NX2_REMOTE_MIB");
++        return text ? static_cast<size_t>(std::strtoull(text, nullptr, 10)) * 1_MiB : size_t{0};
++    }();
++    if (forced != 0) {
++        return forced;
++    }
+     return g_application_program_id == DuskbloodsNetworkTestProgramId ? DuskbloodsRemoteMemorySize
+                                                                       : 0;
+ }
+@@ -156,6 +166,12 @@ std::size_t KSystemControl::Init::GetApplicationPoolSize() {
+         }
+     }();
+ 
++    // EDEN_NX2_APP_POOL_MIB=<MiB>: the application pool of that size instead (a console that gives a
++    // game less memory, tried on the PC; local change, nx2-flow bench, 2026-12-10).
++    if (const char* text = std::getenv("EDEN_NX2_APP_POOL_MIB"); text && std::strtoull(text, nullptr, 10) > 0) {
++        return std::strtoull(text, nullptr, 10) * 1_MiB;
++    }
++
+     // Return (possibly) adjusted size.
+     return base_pool_size + GetApplicationPoolGrowth();
+ }
+diff --git a/src/core/hle/kernel/k_process.cpp b/src/core/hle/kernel/k_process.cpp
+index ef37dd6..f3317fd 100644
+--- a/src/core/hle/kernel/k_process.cpp
++++ b/src/core/hle/kernel/k_process.cpp
+@@ -12,7 +12,10 @@
+ #include "core/hle/kernel/k_process.h"
+ #include "core/hle/kernel/k_scoped_resource_reservation.h"
+ #include "core/hle/kernel/k_shared_memory.h"
++#include "core/hle/kernel/k_client_port.h"
++#include "core/hle/kernel/k_client_session.h"
+ #include "core/hle/kernel/k_shared_memory_info.h"
++#include "core/hle/service/sm/sm.h"
+ #include "core/hle/kernel/k_thread_local_page.h"
+ #include "core/hle/kernel/k_thread_queue.h"
+ #include "core/hle/kernel/k_worker_task_manager.h"
+@@ -1017,6 +1020,25 @@ Result KProcess::Run(KernelCore& kernel, s32 priority, size_t stack_size) {
+         if (GetInteger(m_main_thread_handle_addr) != 0) {
+             this->GetMemory().Write32(m_main_thread_handle_addr, thread_handle);
+         }
++        if (GetInteger(m_nx2_ro_entry_addr) != 0) {
++            Handle ro_handle = 0;
++            KClientPort* port{};
++            KClientSession* session{};
++            if (kernel.System().ServiceManager().GetServicePort(&port, "ldr:ro").IsSuccess() &&
++                port->CreateSession(kernel, &session).IsSuccess()) {
++                if (m_handle_table.Add(kernel, std::addressof(ro_handle), session).IsError()) {
++                    ro_handle = 0;
++                }
++                session->Close(kernel);
++            }
++            // (the entry: key, flags, the service's name, the handle; none: the list ends there)
++            if (ro_handle != 0) {
++                this->GetMemory().Write64(GetInteger(m_nx2_ro_entry_addr) + 0x10, ro_handle);
++            } else {
++                this->GetMemory().Write32(GetInteger(m_nx2_ro_entry_addr), 0);
++            }
++            LOG_INFO(Loader, "(nx2 host) a session of ldr:ro handed to the program: handle {:x}", ro_handle);
++        }
+     } else {
+         main_thread->GetContext().r[0] = 0;
+         main_thread->GetContext().r[1] = thread_handle;
+diff --git a/src/core/hle/kernel/k_process.h b/src/core/hle/kernel/k_process.h
+index 1cc012a..1a871ec 100644
+--- a/src/core/hle/kernel/k_process.h
++++ b/src/core/hle/kernel/k_process.h
+@@ -87,6 +87,7 @@ private:
+     KProcessAddress m_arg_pointer{};
+     KProcessAddress m_arg_return_address{};
+     KProcessAddress m_main_thread_handle_addr{};
++    KProcessAddress m_nx2_ro_entry_addr{};  // (nx2-flow bench, local: EDEN_NX2_HOST_RO)
+     KHandleTable m_handle_table;
+     KProcessAddress m_plr_address{};
+     ThreadList m_thread_list{};
+@@ -276,6 +277,20 @@ public:
+     void SetArgReturnAddress(KProcessAddress addr) {
+         m_arg_return_address = addr;
+     }
++    // (nx2-flow bench, local: a homebrew host's OverrideService entry for ldr:ro, filled in as it starts, when the
++    // services are there: a session made ready for it, as kaiHEN hands one; EDEN_NX2_HOST_RO)
++    // (nx2-flow bench: code mapped after the program's own, counted as the program's code is, in use and charged to its
++    // limit, as the console counts a Switch 1 title's compatibility modules)
++    bool AddNx2Code(KernelCore& kernel, size_t size) {
++        if (!m_resource_limit->Reserve(kernel, Svc::LimitableResource::PhysicalMemoryMax, static_cast<s64>(size))) {
++            return false;
++        }
++        m_code_size += size;
++        return true;
++    }
++    void SetNx2RoEntryAddr(KProcessAddress addr) {
++        m_nx2_ro_entry_addr = addr;
++    }
+     void SetMainThreadHandleAddr(KProcessAddress addr) {
+         m_main_thread_handle_addr = addr;
+     }
+diff --git a/src/core/hle/service/ro/ro.cpp b/src/core/hle/service/ro/ro.cpp
+index dc1ea70..3253032 100644
+--- a/src/core/hle/service/ro/ro.cpp
++++ b/src/core/hle/service/ro/ro.cpp
+@@ -3,11 +3,14 @@
+ 
+ // SPDX-License-Identifier: GPL-2.0-or-later
+ 
++#include <cstdlib>
+ #include <openssl/err.h>
+ #include <openssl/evp.h>
+ 
+ #include "common/scope_exit.h"
+ #include "core/hle/kernel/k_process.h"
++#include "core/hle/kernel/k_process_page_table.h"
++#include "core/hle/kernel/k_memory_block.h"
+ 
+ #include "core/hle/service/cmif_serialization.h"
+ #include "core/hle/service/ro/ro.h"
+@@ -72,6 +75,7 @@ struct ProcessContext {
+         m_process = process;
+         m_process_id = process_id;
+         m_in_use = true;
++        m_skip_hash = false;
+ 
+         if (m_process) {
+             m_process->Open(kernel);
+@@ -93,6 +97,7 @@ struct ProcessContext {
+         m_process = nullptr;
+         m_process_id = InvalidProcessId;
+         m_in_use = false;
++        m_skip_hash = false;
+     }
+ 
+     Kernel::KProcess* GetProcess() const {
+@@ -179,7 +184,16 @@ struct ProcessContext {
+         R_THROW(RO::ResultTooManyNro);
+     }
+ 
++    // (nx2-flow bench, local: the session handed to a homebrew host, as kaiHEN's loader service does: it
++    // loads a module without a list of allowed ones. EDEN_NX2_HOST_RO)
++    void SetSkipHash() {
++        m_skip_hash = true;
++    }
++
+     Result ValidateHasNroHash(u64 base_address, const NroHeader* nro_header) const {
++        if (m_skip_hash) {
++            R_SUCCEED();
++        }
+         // Calculate hash.
+         Sha256Hash hash;
+         {
+@@ -284,6 +298,7 @@ struct ProcessContext {
+ 
+ private:
+     std::array<bool, MaxNroInfos> m_nro_in_use{};
++    bool m_skip_hash{};
+     std::array<bool, MaxNrrInfos> m_nrr_in_use{};
+     std::array<NroInfo, MaxNroInfos> m_nro_infos{};
+     std::array<NrrInfo, MaxNrrInfos> m_nrr_infos{};
+@@ -331,6 +346,12 @@ public:
+         R_SUCCEED();
+     }
+ 
++    void SetSkipHash(size_t context_id) {
++        if (ProcessContext* ctx = this->GetContextById(context_id); ctx != nullptr) {
++            ctx->SetSkipHash();
++        }
++    }
++
+     void UnregisterProcess(Kernel::KernelCore& kernel, size_t context_id) {
+         this->FreeContext(kernel, context_id);
+     }
+@@ -577,6 +598,8 @@ public:
+             {3,  C<&RoInterface::UnregisterModuleInfo>, "UnregisterModuleInfo"},
+             {4,  C<&RoInterface::RegisterProcessHandle>, "RegisterProcessHandle"},
+             {10, C<&RoInterface::RegisterProcessModuleInfo>, "RegisterProcessModuleInfo"},
++            {65020, C<&RoInterface::ProtectSpareCode>, "ProtectSpareCode (kaiHEN)"},
++            {65021, C<&RoInterface::WriteSpareCode>, "WriteSpareCode (kaiHEN)"},
+         };
+         // clang-format on
+ 
+@@ -587,14 +610,71 @@ public:
+         m_ro->UnregisterProcess(system.Kernel(), m_context_id);
+     }
+ 
++    // EDEN_NX2_HOST_RO: a session the application's process didn't register is registered for it at its first
++    // request, with no list of allowed modules (kaiHEN's loader service, which hands a homebrew host a session
++    // made ready for it). Local, nx2-flow bench.
++    void HostSession(u64 pid) {
++        static const bool host_ro = std::getenv("EDEN_NX2_HOST_RO") != nullptr;
++        if (!host_ro || m_context_id != InvalidContextId) {
++            return;
++        }
++        Kernel::KProcess* process = system.Kernel().ApplicationProcess();
++        if (process == nullptr || process->GetProcessId() != pid) {
++            return;
++        }
++        if (m_ro->RegisterProcess(system.Kernel(), std::addressof(m_context_id), process, pid).IsSuccess()) {
++            m_ro->SetSkipHash(m_context_id);
++            LOG_INFO(Service_LDR, "(nx2 host) ldr:ro session registered for process {} at its first request", pid);
++        }
++    }
++
+     Result MapManualLoadModuleMemory(Out<u64> out_load_address, ClientProcessId client_pid,
+                                      u64 nro_address, u64 nro_size, u64 bss_address, u64 bss_size) {
++        HostSession(*client_pid);
+         R_TRY(m_ro->ValidateProcess(m_context_id, *client_pid));
+         R_RETURN(m_ro->MapManualLoadModuleMemory(system.Kernel(), out_load_address.Get(), m_context_id, nro_address,
+                                                  nro_size, bss_address, bss_size));
+     }
+ 
++    // kaiHEN's two commands for a homebrew host (its ro/source/spare_code.cpp): pages of the process's own static code
++    // that have no access (the console's, left by its Switch 1 compatibility modules) given an access, or written.
++    // Only on a session of EDEN_NX2_HOST_RO's. Local, nx2-flow bench.
++    Result SpareCheck(Kernel::KProcess* process, u64 address, u64 size) {
++        R_UNLESS(process != nullptr, RO::ResultInvalidProcess);
++        R_UNLESS(address != 0 && size != 0 && ((address | size) & 0xfff) == 0 && address <= ~u64{0} - size,
++                 RO::ResultInvalidAddress);
++        Kernel::KMemoryInfo info{};
++        Kernel::Svc::PageInfo page{};
++        R_TRY(process->GetPageTable().QueryInfo(std::addressof(info), std::addressof(page), address));
++        R_UNLESS(info.GetState() == Kernel::KMemoryState::Code &&
++                     info.GetPermission() == Kernel::KMemoryPermission::None &&
++                     info.GetAttribute() == Kernel::KMemoryAttribute::None && address + size <= info.GetEndAddress(),
++                 RO::ResultInvalidAddress);
++        R_SUCCEED();
++    }
++
++    Result ProtectSpareCode(ClientProcessId client_pid, u64 address, u64 size, u64 permission) {
++        HostSession(*client_pid);
++        R_TRY(m_ro->ValidateProcess(m_context_id, *client_pid));
++        R_UNLESS(permission == 1 || permission == 3 || permission == 5, RO::ResultInvalidAddress);  // (r, rw, rx)
++        Kernel::KProcess* process = system.Kernel().ApplicationProcess();
++        R_TRY(SpareCheck(process, address, size));
++        R_RETURN(process->GetPageTable().SetProcessMemoryPermission(
++            address, size, static_cast<Kernel::Svc::MemoryPermission>(permission)));
++    }
++
++    Result WriteSpareCode(ClientProcessId client_pid, u64 address, InBuffer<BufferAttr_HipcMapAlias> bytes) {
++        HostSession(*client_pid);
++        R_TRY(m_ro->ValidateProcess(m_context_id, *client_pid));
++        R_UNLESS(!bytes.empty() && bytes.size() <= 0x1000000, RO::ResultInvalidSize);
++        Kernel::KProcess* process = system.Kernel().ApplicationProcess();
++        R_TRY(SpareCheck(process, address, (bytes.size() + 0xfff) & ~u64{0xfff}));
++        process->GetMemory().WriteBlock(address, bytes.data(), bytes.size());
++        R_SUCCEED();
++    }
++
+     Result UnmapManualLoadModuleMemory(ClientProcessId client_pid, u64 nro_address) {
++        HostSession(*client_pid);
+         R_TRY(m_ro->ValidateProcess(m_context_id, *client_pid));
+         R_RETURN(m_ro->UnmapManualLoadModuleMemory(m_context_id, nro_address));
+     }
+diff --git a/src/core/loader/nro.cpp b/src/core/loader/nro.cpp
+index fbc3e3b..0a2fc04 100644
+--- a/src/core/loader/nro.cpp
++++ b/src/core/loader/nro.cpp
+@@ -5,7 +5,10 @@
+ 
+ #include <array>
+ #include <cstddef>
++#include <cstdlib>
+ #include <cstring>
++#include <fstream>
++#include <iterator>
+ #include <optional>
+ #include <string>
+ #include <utility>
+@@ -22,9 +25,13 @@
+ #include "core/file_sys/control_metadata.h"
+ #include "core/file_sys/romfs_factory.h"
+ #include "core/file_sys/vfs/vfs_offset.h"
++#include "core/file_sys/program_metadata.h"
++#include "core/file_sys/vfs/vfs_vector.h"
+ #include "core/hle/kernel/code_set.h"
+ #include "core/hle/kernel/k_page_table.h"
++#include "core/hle/kernel/k_memory_block.h"
+ #include "core/hle/kernel/k_process.h"
++#include "core/hle/kernel/k_process_page_table.h"
+ #include "core/hle/kernel/k_thread.h"
+ #include "core/hle/service/filesystem/filesystem.h"
+ #include "core/loader/nro.h"
+@@ -203,15 +210,23 @@ static bool LoadNroImpl(Core::System& system, Kernel::KProcess& process,
+     static_assert(sizeof(ConfigEntry) == 0x18);
+     // AArch64 encoding for svc #0x7 (ExitProcess).
+     constexpr u32 kSvcExitProcessInstruction = 0xD40000E1;
+-    constexpr size_t kNumEntries = 4; // MainThreadHandle, AppletType, Argv, EndOfList
++    constexpr size_t kNumEntries = 5; // MainThreadHandle, AppletType, Argv, OverrideService, EndOfList
++    // EDEN_NX2_HOST_NPDM=<file>: the program started as nx2-flow's loader is on a Switch 2, over a host whose
++    // process description that is (kaiHEN's for Civ VII): that npdm instead of the default one, the homebrew
++    // arguments always (hbloader's), and with EDEN_NX2_HOST_RO a session of ldr:ro handed to it as kaiHEN does.
++    // Local, nx2-flow bench.
++    const char* const host_npdm = std::getenv("EDEN_NX2_HOST_NPDM");
+     constexpr size_t kConfigTableSize = kNumEntries * sizeof(ConfigEntry);
+     std::string argv_string;
+     size_t args_offset_in_image = 0;
+     std::optional<size_t> exit_process_offset_in_image;
+     const auto& program_args = Settings::values.program_args.GetValue();
+-    if (!program_args.empty()) {
+-        argv_string = "homebrew ";
+-        argv_string += program_args;
++    if (!program_args.empty() || host_npdm) {
++        argv_string = "homebrew";
++        if (!program_args.empty()) {
++            argv_string += " ";
++            argv_string += program_args;
++        }
+         argv_string.push_back('\0');
+ 
+         const auto& code = codeset.CodeSegment();
+@@ -271,9 +286,28 @@ static bool LoadNroImpl(Core::System& system, Kernel::KProcess& process,
+     std::uintptr_t aslr_offset = ((::Settings::values.rng_seed_enabled.GetValue()
+         ? ::Settings::values.rng_seed.GetValue() : Common::Random::Random64(0)) << 12) & 0xfff000;
+ 
++    FileSys::ProgramMetadata metadata = FileSys::ProgramMetadata::GetDefault();
++    if (host_npdm) {
++        std::ifstream in(host_npdm, std::ios::binary);
++        std::vector<u8> bytes{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
++        FileSys::ProgramMetadata host;
++        if (!bytes.empty() &&
++            host.Load(std::make_shared<FileSys::VectorVfsFile>(std::move(bytes), "main.npdm")) == ResultStatus::Success) {
++            metadata = host;
++            if (std::getenv("EDEN_NX2_HOST_SWITCH2")) {
++                metadata.SetSwitch2(true);
++            }
++            LOG_INFO(Loader, "(nx2 host) the process description {}: program {:016x}, system resource {} KB, Switch 2 {}",
++                     host_npdm, metadata.GetTitleID(), metadata.GetSystemResourceSize() >> 10, metadata.IsSwitch2());
++        } else {
++            LOG_ERROR(Loader, "(nx2 host) the process description {} can't be read", host_npdm);
++            return false;
++        }
++    }
++
+     // Setup the process code layout
+     if (process
+-            .LoadFromMetadata(system.Kernel(), FileSys::ProgramMetadata::GetDefault(), image_size, fastmem_base, aslr_offset)
++            .LoadFromMetadata(system.Kernel(), metadata, image_size, fastmem_base, aslr_offset)
+             .IsError()) {
+         return false;
+     }
+@@ -290,9 +324,43 @@ static bool LoadNroImpl(Core::System& system, Kernel::KProcess& process,
+     // Load codeset for current process
+     codeset.memory = std::move(program_image);
+     process.LoadModule(system.Kernel(), std::move(codeset), process.GetEntryPoint());
++
++    // EDEN_NX2_HOST_SPARE_MIB=<MiB>: as many MiB of the process's own static code with no access, as the console leaves
++    // in a Switch 1 title's process (its compatibility modules' room, 508 MB over Civ VII), which kaiHEN's two commands
++    // (ro.cpp) hand to nx2-flow's loader. Local, nx2-flow bench.
++    if (const char* spare = std::getenv("EDEN_NX2_HOST_SPARE_MIB"); host_npdm && spare && *spare) {
++        const size_t bytes = static_cast<size_t>(std::strtoull(spare, nullptr, 10)) << 20;
++        auto& table = process.GetPageTable();
++        // (near the top of the alias code region, as on the console (0x7aba7d8000 over Civ VII): the first place, from
++        // there down by 1 GiB, that is free all through)
++        const u64 region = GetInteger(table.GetAliasCodeRegionStart()), region_size = table.GetAliasCodeRegionSize();
++        u64 at = 0;
++        Result result = ResultUnknown;
++        for (u64 try_at = (region + region_size - bytes - (64ULL << 20)) & ~((2ULL << 20) - 1);
++             try_at >= region && at == 0; try_at -= 1ULL << 30) {
++            Kernel::KMemoryInfo info{};
++            Kernel::Svc::PageInfo page{};
++            if (table.QueryInfo(std::addressof(info), std::addressof(page), try_at).IsError() ||
++                info.GetState() != Kernel::KMemoryState::Free || try_at + bytes > info.GetEndAddress()) {
++                continue;
++            }
++            if (!process.AddNx2Code(system.Kernel(), bytes)) {
++                result = Kernel::ResultLimitReached;
++                break;
++            }
++            result = table.MapPages(try_at, bytes / Kernel::PageSize, Kernel::KMemoryState::Code,
++                                    Kernel::KMemoryPermission::None);
++            if (result.IsSuccess()) {
++                at = try_at;
++            }
++        }
++        LOG_INFO(Loader, "(nx2 host) {} MiB of static code without access at {:x} (the alias code region {:x}, {} MiB): {:x}",
++                 bytes >> 20, at, region, region_size >> 20, result.raw);
++    }
+     if (!argv_string.empty()) {
+         constexpr u32 kEntryEndOfList = 0;
+         constexpr u32 kEntryMainThreadHandle = 1;
++        constexpr u32 kEntryOverrideService = 4;
+         constexpr u32 kEntryArgv = 5;
+         constexpr u32 kEntryAppletType = 7;
+         constexpr u32 kAppletTypeApplication = 0;
+@@ -301,10 +369,19 @@ static bool LoadNroImpl(Core::System& system, Kernel::KProcess& process,
+         const u64 config_addr = base + args_offset_in_image;
+         const u64 argv_addr = config_addr + kConfigTableSize;
+ 
++        // (kaiHEN's ldr:ro session, made ready for this process: EDEN_NX2_HOST_RO. The services aren't there yet as
++        // the program is loaded: the session is made, and its handle written into this entry, as the process starts)
++        const bool host_ro = host_npdm && std::getenv("EDEN_NX2_HOST_RO");
++        u64 ro_name = 0;
++        for (size_t k = 0; k < 6; k++) {
++            ro_name |= static_cast<u64>(static_cast<u8>("ldr:ro"[k])) << (8 * k);
++        }
++
+         const ConfigEntry entries[kNumEntries] = {
+             {kEntryMainThreadHandle, 0, {0, 0}}, // Value[0] patched in Run()
+             {kEntryAppletType,       0, {kAppletTypeApplication, 0}},
+             {kEntryArgv,             0, {0, argv_addr}},
++            {host_ro ? kEntryOverrideService : kEntryEndOfList, 0, {host_ro ? ro_name : 0, 0}},
+             {kEntryEndOfList,        0, {0, 0}},
+         };
+         process.GetMemory().WriteBlock(Common::ProcessAddress{config_addr}, entries, sizeof(entries));
+@@ -315,6 +392,9 @@ static bool LoadNroImpl(Core::System& system, Kernel::KProcess& process,
+             process.SetArgReturnAddress(Kernel::KProcessAddress{base + *exit_process_offset_in_image});
+         }
+         process.SetMainThreadHandleAddr(Kernel::KProcessAddress{config_addr + kMainThreadHandleValueOffset});
++        if (host_ro) {
++            process.SetNx2RoEntryAddr(Kernel::KProcessAddress{config_addr + 3 * sizeof(ConfigEntry)});
++        }
+     }
+ 
+     return true;

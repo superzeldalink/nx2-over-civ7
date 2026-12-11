@@ -17,5 +17,15 @@ else
   export SDL_VIDEODRIVER=dummy
   ARGS+=(-n)
 fi
-timeout -s TERM -k 20 "$MOST" "$E/lichii-build/bin/eden-cli" "${ARGS[@]}" -x '*:Info Loader:Debug' "$GAME" 2>&1 | tr -d '\0' > "$E/run/run.log"
+if [ -n "${EMU_GDB:-}" ]; then
+  # (EMU_GDB=1: under gdb, stopped at the first SIGSEGV with a backtrace: for a crash of the emulator itself while it loads,
+  # before any of the program's code runs, when dynarmic's own faults haven't begun)
+  timeout -s TERM -k 20 "$MOST" gdb -q -batch -ex 'handle SIGSEGV stop print' -ex run -ex 'bt 30' -ex 'info registers rip' \
+    --args "$E/lichii-build/bin/eden-cli" "${ARGS[@]}" -x "${EMU_LOG:-*:Info Loader:Debug}" "$GAME" 2>&1 | tr -d '\0' > "$E/run/run.log"
+else
+# (the console output kept to 300 MB at most: once an exiting program's thread raised an exception at every instruction and
+# the emulator printed a backtrace for each, 18.8 GB in 150 s, and the shared drive was full. Past the cap the emulator is
+# ended by the closed pipe.)
+timeout -s TERM -k 20 "$MOST" "$E/lichii-build/bin/eden-cli" "${ARGS[@]}" -x "${EMU_LOG:-*:Info Loader:Debug}" "$GAME" 2>&1 | tr -d '\0' | head -c 300000000 > "$E/run/run.log"
+fi
 echo "the emulator ended: ${PIPESTATUS[0]}" >> "$E/run/run.log"
