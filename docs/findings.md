@@ -529,3 +529,33 @@ range not all mapped is taken whole): it falls to 0. Change: told 6826, the pool
   threads every tenth look (22 times each over the 610 ms there). In the emulator thread 58 can't be looked at a few looks
   after the job (50 failures in a row: a wait, likely): it is followed 9 looks past it there.
 
+## OoT, 2026-12-11 20:10-20:17 (told 6826)
+
+200 MB more beside the heap didn't stop it: 22 refusals in 382 s (at 22, 60, 86, 219-241 and 344 s), the process at 0 MB free
+at each; no heap request refused (allocs.txt: couldnt 0). Whatever maps beside the heap grows until it is refused. The big
+mappings (8 MB and more) all come through one allocator of the game's, main+7ed640 < main+7efdc4: from main+9c011c (1006 MB asked
+in 22, the largest 305 MB, 652 MB still there) and main+9bf77c (197 MB in 9). The loader of the 20:52 setup tallies every mapping
+by caller and says it with the refusals. Not yet known: whether the refusals hurt (the user didn't say how this run went).
+
+## Bananza's voxel block (2026-12-11 late; emulator, hosted, the console's memory and table)
+
+- With the allocation log on for Bananza (h-5): the stage set-up (main+6908c0 -> main+3c8dd4 -> main+3ca718 -> main+480a9c)
+  asks the voxel heap (VoxelSceneHeap, the table's SubScene, 1770 MB) for one block of 450 MB, and is refused: its largest free
+  piece was 415 MB (467 MB free). The game then records an empty heap in its place (main+480b50: pointer 0, size 0) and goes
+  on. The game's own SubScene is 2830 MB: on a console of its own that block is always there. **(emulator, code)**
+- The console's end (main+3cf510..3cfc1c, a list walk) is voxel code too, as are the block's callers (main+3c8dd4, 3ca718).
+  In the console's last heap reading (~40 s, before the end at 43.6 s) the voxel heap has 498.5 MB free and its 200 MB octree
+  heap isn't made yet: the block is asked for after the octree heap, so after that reading. That the refused block is the
+  cause is **not proven**: the emulator goes on without it.
+- SubScene 1810 (h-7): the block given (largest piece 455 MB); then the stage's loads into the voxel heap, 40+40+20+20 MB at once
+  (main+641c28, main+643ae8; from main+5fe9cc and main+3cb84c), refused 155 times with 57 MB left (the game retries them).
+  Without the block (h-5) they took the voxel heap from 467 to 350 MB free.
+- SubScene 1890 (h-8): the block given; the loads refused 76 and 75 times and then given (85 MB in one piece, 137.5 free); the
+  game on to the end of the run (200 s, 49 a second), no fault. The scene heap around the voxel heap: 2553 MB, 642 needed beside
+  it: 21 MB to spare. Least free in h-8 of the heaps cut for it: GSys 15.6, ForPlayerResourceHeap 37.8, FontHeap 7.0,
+  ForSequenceResource 8.7, VoxelSystemDataHeap 57.5 (all; 38.7 in h-5 and h-7).
+- The game's own size would also fit the four loads at once: 40 MB more than 1890. Not taken: the heaps left have margins
+  of 7-38 MB over three minutes of play only.
+- recorder.c's list read (walk_read): checked on garbage pointers in the emulator (walk ranges of all of main, h-5 and h-6):
+  unaligned or unmapped pointers are marked, never read.
+

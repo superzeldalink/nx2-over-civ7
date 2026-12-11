@@ -149,13 +149,16 @@ RECIPES = {
         # 306, ForStationedResource 309 of 350, StationedLayoutResource 269 of 300, ForLocalizeResource 17 of 41, VoxelSystemData
         # 6.6 of 97.5, ForPlayerResourceHeap 277 of 345 (it grew during the stage load: 20 MB only); and told 6128 -> 6168 (the
         # process kept 67 MB free beside the heap, and nothing took any of it in either run).
-        trial=dict(told=6168, sizes={'SubScene': 1812480, 'GSys': 262144, 'StationedResource': 348160, 'VoxelSystem': 81920,
-                                     'StationedLayoutResource': 286720, 'LocalizeResource': 31744, 'PlayerResource': 348160},
+        trial=dict(told=6168, sizes={'SubScene': 1935360, 'GSys': 246784, 'StationedResource': 348160, 'VoxelSystem': 61440,
+                                     'StationedLayoutResource': 286720, 'LocalizeResource': 31744, 'PlayerResource': 337920,
+                                     'SequenceResource': 10240, 'Font': 25600},
                    looks=100, was_looks=40,
                    note='made on the PC from the runs of 2026-12-10 (evening): the stage\'s scene heap needs 2412 MB at the opening and had '
                         '2300; 180 MB more from heaps the readings show unused from the title through the stage load: GSys 306 -> 256, '
                         'StationedResource 360 -> 340, StationedLayoutResource 300 -> 280, LocalizeResource 41 -> 31, VoxelSystem 100 -> 80, '
-                        'PlayerResource 360 -> 340 MB; told 6128 -> 6168 MB (67 MB were free beside the heap)'),
+                        'PlayerResource 360 -> 340 MB; told 6128 -> 6168 MB (67 MB were free beside the heap). 2026-12-11 late: the voxel '
+                        'heap (SubScene) 1770 -> 1890 MB so that the stage\'s 450 MB voxel block is given (it was refused), from SequenceResource '
+                        '30 -> 10, VoxelSystem 80 -> 60, GSys 256 -> 241, PlayerResource 340 -> 330, Font 30 -> 25 MB'),
         # 2026-12-11: with this trial the console got further (seven more worker threads, the stage's set-up) and still ended,
         # some 45-55 s in, while the emulator with the same table and heap ran 280 s past it. The last heaps.txt was from the
         # title (written every 10 s): heapsoften has it written every second for five minutes, so the next one is from the end.
@@ -174,7 +177,22 @@ RECIPES = {
         # 2026-12-11 night: nowait didn't change the end (a third run, 239 ms into the job); the crash dump is encrypted; the card's
         # slowness brought into the emulator didn't make it end. recorder's "hot": thread 58's registers about every millisecond while
         # it is in that job (main+e8f60..ec890, its own function and what it calls), each look written as it is taken, to regs.dat.
-        files={'nowait': b'', 'nowatch': b'', 'recorder': b'hot main e8f60 ec890\n'}),
+        # 2026-12-11 late (two console runs with it: thread 58 last seen at main+3cfb68, a list walk in the voxel code, 1-11 ms after
+        # its job; the emulator, hosted, with the allocation log on for the first time for Bananza, h-5): the stage set-up asks the
+        # voxel heap (SubScene) for one block of 450 MB (main+178564 < ... < main+480a9c < main+3ca718 < main+3c8dd4 < main+6908c0)
+        # and is refused: its largest free piece was 415 MB of 467 free. The game goes on with an empty heap in its place
+        # (main+480b50: pointer 0, size 0). The game's own SubScene is 2830 MB: it never runs that way on a console of its own.
+        # The crash's place (main+3cf510..3cfc1c) is voxel code too. SubScene 1810 (h-7): the block given (largest 455 MB), but
+        # the stage's loads of 40+40+20+20 MB into the voxel heap (main+641c28 / 643ae8, from main+5fe9cc and 3cb84c) then refused
+        # 155 times (57 MB left). SubScene 1890 (h-8): given, the loads refused 76 and 75 times and then given (85 MB in one
+        # piece, 137.5 free); the game on to the end of the run, 49 a second, no fault. The scene heap around it needs 642 MB
+        # beside it (2412 at the opening with 1770): 21 MB to spare at 2553. The 80 MB more come from heaps far from full in the
+        # console's last reading and both emulator runs (least free): SequenceResource 30 -> 10 (28.7 of 29 free), VoxelSystem
+        # 80 -> 60 (its data heap 38.7 of 77.5 free at the least; all free in h-8), GSys 256 -> 241 (30.3 free), PlayerResource
+        # 340 -> 330 (47.8 free; it grows with what the player has: watch), Font 30 -> 25 (12 free). allocs: the console's
+        # allocation log for Bananza, to see the block given there. recorder's walk: the list at main+3cfb28 read while thread 58
+        # is in it (recorder.c walk_read).
+        files={'nowait': b'', 'nowatch': b'', 'allocs': b'', 'recorder': b'hot main e8f60 ec890 walk 3cfb28 3cfc1c\n'}),
     '040057c02159a000': dict(proven=True),   # Nintendo Switch 2 Welcome Tour: its bezel patch runs on the console (2026-12-09)
     # Hollow Knight: Silksong: the sound patch with the output's sample format (two more words) ran on the console and held 90 s
     # (log: "the changes of exefs_patches have held (90 s): they stay"); the user: "silksong okay now, audio okay" (2026-12-10 evening).

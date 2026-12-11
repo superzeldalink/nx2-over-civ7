@@ -137,10 +137,18 @@ def show_regs(path, mods, names, last):
     if rec != 640 or head + rec * nrecs > len(data):
         print('%s: a register file of another shape' % path)
         return
-    regs = []
+    walk_from, walk_to = struct.unpack_from('<2Q', data, 112)
+    regs, walks = [], []
     for k in range(nrecs):
         at = head + rec * k
         ms, kind, slot, seq, psr = struct.unpack_from('<IHHII', data, at)
+        if kind == 4:
+            part, nodes = struct.unpack_from('<2H', data, at + 12)
+            base, first = struct.unpack_from('<2Q', data, at + 16)
+            ended, total = struct.unpack_from('<2I', data, at + 32)
+            vals = [struct.unpack_from('<12Q', data, at + 40 + 96 * j) for j in range(min(nodes, 6))]
+            walks.append(dict(k=k, ms=ms, slot=slot, part=part, base=base, first=first, ended=ended, total=total, nodes=vals))
+            continue
         if kind != 3:
             continue
         tick, ran, pc, sp = struct.unpack_from('<4Q', data, at + 16)
@@ -150,8 +158,10 @@ def show_regs(path, mods, names, last):
         points = data[at + 608:at + 640]
         regs.append(dict(ms=ms, slot=slot, seq=seq, psr=psr, tick=tick, ran=ran, pc=pc, sp=sp, fpcr=fpcr, fpsr=fpsr, x=x, v=v, points=points))
     regs.sort(key=lambda r: r['seq'])
-    print('\nregs.dat: %s+%x..%x, a look about every %u us; %d looks kept, %d stretches ended (the head says seq %d)' % (
-        module, off_from, off_to, hot_us, len(regs), periods, seq_head))
+    print('\nregs.dat: %s+%x..%x, a look about every %u us; %d looks kept, %d stretches ended (the head says seq %d)%s' % (
+        module, off_from, off_to, hot_us, len(regs), periods, seq_head,
+        '; the list walked at %s+%x..%x read %d times' % (module, walk_from, walk_to, sum(1 for w in walks if w['part'] == 0)) if walk_to else ''))
+    show_walks(walks, mods)
     if not regs:
         return
     stretches, cur = [], [regs[0]]
@@ -182,6 +192,26 @@ def show_regs(path, mods, names, last):
         for j, b in enumerate(r['v']):
             f = struct.unpack('<4f', b)
             print('  v%-2d %s  (%s)' % (REG_V[j], b[::-1].hex(), ' '.join('%.6g' % z for z in f)))
+
+
+NOT_READ = 0xBAD0BAD0BAD0BAD0
+
+
+def show_walks(walks, mods):
+    """The lists read at the walk (recorder.c walk_read): each node, its object, and the pointers the walk follows from it."""
+    def h(v):
+        return '(none)' if v == NOT_READ else '%x' % v
+    for w in sorted(walks, key=lambda w: w['k']):
+        if w['part'] == 0:
+            print('\nthe list at %x (its head %x), read at %.3f s by thread slot %d; its first node %s' % (w['base'], w['base'] + 8, w['ms'] / 1000,
+                                                                                                   w['slot'], h(w['first'])))
+            print('     node         next         object       flags count  +0x10        +0x38        ->+0x70      ->+0x40      n    array        [0]+0x10 [0]+0x18')
+        for v in w['nodes']:
+            fc = '(none)        ' if v[3] == NOT_READ else '%8x %5d' % (v[3] & 0xFFFFFFFF, v[3] >> 32)
+            print('  %-12s %-12s %-12s %s  %-12s %-12s %-12s %-12s %-4s %-12s %-8s %s' % (
+                h(v[0]), h(v[1]), h(v[2]), fc, h(v[4]), h(v[5]), h(v[6]), h(v[7]), h(v[8]), h(v[9]), h(v[10]), h(v[11])))
+        if w['ended']:
+            print('  -> %d nodes; %s' % (w['total'], {1: 'back at the head', 2: 'a node with no memory there', 3: 'stopped at 64'}.get(w['ended'], '?')))
 
 
 def main():
