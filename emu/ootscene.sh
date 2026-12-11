@@ -10,7 +10,9 @@ GAME="$TOP/games/The Legend of Zelda Ocarina of Time [0400486024DEC000][v131072]
 LD=$E/run/user/load/0400486024DEC000
 # (the emulator of a run before is stopped first: files it still has open can't be taken away)
 "$HERE/emustop.sh" > /dev/null 2>&1
-mkdir -p "$OUT" "$LD"; rm -rf "$LD"/trial-*
+mkdir -p "$OUT" "$LD"
+# (the network drive lets go of the files a stopped emulator held a few seconds later: tried again for up to 30 s)
+for k in $(seq 30); do rm -rf "$LD"/trial-* 2> /dev/null; ls -d "$LD"/trial-* > /dev/null 2>&1 || break; sleep 1; done
 ls -d "$LD"/trial-* > /dev/null 2>&1 && { echo "the mod folder of a run before couldn't be taken away: $(ls -d "$LD"/trial-*)"; exit 1; }
 [ "$MOD" != - ] && cp -r "$MOD" "$LD/trial-x"
 ("$HERE/emurun.sh" vk 3400 "$GAME" LP_NATIVE_VECTOR_WIDTH=128 EDEN_NX2_APP_POOL_MIB=6339 "$@" > /dev/null 2>&1 &)

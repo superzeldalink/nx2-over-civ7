@@ -230,3 +230,17 @@ Stutter: the 19:41 loader fixed it on the console (waits of 100 ms or more: 1 in
 - Once (09:18), the game ended 12.5 s in, right after opening its save (2162-0001); the save files were untouched and the next
   start was fine.
 - `emumem.py`: reads of 64 KB are answered; one of 8 MB got "no" (sizes between were not tried).
+
+## Trying the loader's own code in the emulator (2026-12-11)
+
+The emulator runs a game without the loader, so a change the loader makes as the game runs can't be tried there as it is. For
+texhalf it was put into the game's own code instead: `adhoc/oot-2026-12-11/cave/` compiles the loader's texhalf.c
+(`-DNX2_TEXHALF_TEST -DNX2_TEXHALF_CAVE`: no counters, as the code pages can't be written) with devkitA64's gcc, freestanding
+and position-independent, into a flat block placed in OoT's spare bytes after its code (main+3c46300 to 3c47000; the emulator's
+built-in routines use up to main+3c462cc), and `mkcave.py` adds that block and the redirected calls to a mod's IPS. Check the
+ARM build under Unicorn first (`cavetest.py`). The same way fits any loader hook that answers an import: point the calls of the
+import's link at the block, and end the block with a jump to the link.
+
+Two things learned on the way: `ootscene.sh` now tries for 30 s to take the old trial mod away (the network drive keeps a
+stopped emulator's files a few seconds); and a wait loop of `pgrep -f "<its own words>"` finds itself and never ends: write
+the pattern as `[o]otscene.sh ...`.

@@ -326,3 +326,31 @@ place. The same place both times: **the table is not what stops it.**
 - **Bananza:** the console's end is a CPU data abort (2168-0002); the threads asked for cores 0–5 and got them, so the cores
   aren't it. The emulator runs the game without the loader and Civ VII around it, which is all that differs: it can't show
   this end. Nothing new staged for it.
+
+## The textures made smaller as OoT loads them (2026-12-11 midday; emulator, not the console yet)
+
+The user didn't want to copy 1.78 GB of texture files (mods/Tex). The same change is now made by the loader in memory, as
+the game loads each texture file: `<folder>/texhalf` (nx2-flow `loader/runtime/texhalf.c`).
+
+- **Where the game can be caught:** a texture file is read and unpacked into a buffer (none of them sit whole in the texture
+  pool: `poolscan.py` found 0 BNTX headers in it), then the game has the SDK relocate it, `nn::util::RelocationTable::Relocate`,
+  imported by main (its link at main+0x3c424f0, five calls: main+436394, 439c4c, 439c90, 772e14, 129d1b4; no jumps), and only
+  after that reads its textures' descriptions to take room in the pool. main has no "BNTX" of its own to look for: the
+  relocation call is the one place every texture file goes through.
+- **What texhalf does:** the loader answers that import (gl2.c's `nx2_override` -> `nx2_texhalf_override`, only when the game's
+  folder has `texhalf`). Before the SDK's Relocate runs, a BNTX 4.1.1 "Ounc" file is changed exactly as texmip.py changes it,
+  in place (the data moved down over the level taken out, the relocation table after it), then the SDK's Relocate is called
+  with the table's new place. A file is marked in its relocation table's word at +0x0C (the SDK's Relocate and Unrelocate read
+  only +4, +8 and the sections) so a file relocated again isn't changed twice. No C library on the game's threads: its own loops.
+  About 4 KB of stack for the textures of one file (64 at most; more and the file is left as it is).
+- **Checked against texmip.py:** `adhoc/oot-2026-12-11/texhalf_test.py` builds texhalf.c for the PC and gives it every
+  one of the 20667 Tex files: 15168 changed to the same bytes as texmip.py's, 5499 left as they are, none changed a second time.
+  The ARM build of the same code under Unicorn (`cave/cavetest.py`, one file in 25): 607 the same, 220 left, none different.
+  The other texture files (991 outside Tex, the UI's) are all left as they are (one level each), and models and packs carry
+  no texture files inside them (one in seven of 16556 looked at). So it changes the same 15168 textures as the files did.
+- **In the emulator** (which runs the game without the loader): the same C code compiled into the 3328 spare bytes after main's
+  code (main+3c46300, 2836 bytes; the emulator's own built-in routines end at main+3c462cc), the five calls pointed at it
+  (`adhoc/oot-2026-12-11/cave/`: cave.c, cave.ld, mkcave.py; the mod `kept/oot-night/mods/cG` = cF's table and
+  that). Stock texture files, the console's memory, the user's save: **the pool's use at the first scene 527.6 MB** (stock
+  1046.9, the files 523.6); CreateModelScene 131.4 MB free; nothing refused; the game moving; the title drawn right.
+- Not known: how the textures look in play (the PC can't draw it), and whether a later place needs more than the pool's 967 MB.

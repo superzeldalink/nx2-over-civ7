@@ -82,7 +82,7 @@ RECIPES = {
         # couldnt 0). Back to the table of the 28-minute run (the gem), allocs kept on. This game wants more memory than the
         # process over Civ VII has; moving it between its parts gives one part what another loses.
         # 2026-12-11: TextureHeap 1024 -> 924 MB, ゲームグラフィックス as it was: CreateModelScene (what it has left) 367 -> 467 MB.
-        # With the smaller textures (mods_tree below) the first scene writes 524 of the pool's 967 MB; CreateModelScene had 31 MB
+        # With the smaller textures (texhalf below) the first scene writes 524 of the pool's 967 MB; CreateModelScene had 31 MB
         # free and asks for 32 MB at a time, and 24 MB less of it ended the game in 3 minutes: now 131 MB free there (the
         # emulator, the console's memory, the user's save: the scene loads, nothing refused).
         table=dict(told=7026, sizes={'TextureHeap': 946176, 'ゲームグラフィックス': 1504256, 'Actor': 288768, 'ActorInstanceHeap': 204800, 'Foliage': 174080}),
@@ -101,13 +101,15 @@ RECIPES = {
         # table is settled); nowait (loader of 19:41): the game's threads don't wait for the card when they log, which they did
         # at each texture of a new size (its resolution changes as it plays, 133 lines in seven minutes).
         # allocs (2026-12-11): each heap request refused, and how much of the texture pool was ever written, for the next run.
-        files={'nowait': b'', 'allocs': b''},
         # 2026-12-11: the texture pool is full right after a save is loaded (the emulator with the console's memory: 1024 of
         # its 1067 MB written at the first scene); the actors that went missing, the textures, the load that failed at the
         # Kokiri Emerald fit that. 15168 of the game's 20667 textures (all plain 2D ones of 512 by 512 and more) without their
-        # largest level: 8048 -> 2100 MB; the first scene then writes 527 MB of the pool. The files go to mods/Tex/ (1.7 GB).
-        mods_tree=os.path.join(HERE, 'cache', '0400486024dec000', 'texmip'),
-        mods_tree_how='made by: python3 -I adhoc/oot-2026-12-11/texmip.py build <the game\'s nup> cache/0400486024dec000/texmip --min 512',
+        # largest level: 8048 -> 2100 MB; the first scene then writes 527 MB of the pool. First as files in mods/Tex/ (1.7 GB:
+        # the user didn't want so many files to copy); now made so by the loader as the game loads each texture file (texhalf, the
+        # loader's texhalf.c: nn::util::RelocationTable::Relocate answered, the file changed before the SDK's runs). The same
+        # bytes as the files (all 20667 compared on the PC, the ARM build under Unicorn too), and in the emulator the same
+        # code put into the game's own (adhoc/oot-2026-12-11/cave): see docs/findings.md.
+        files={'nowait': b'', 'allocs': b'', 'texhalf': b''},
         deep='oot'),
     '040074a01bf12000': dict(   # Donkey Kong Bananza
         # its heap is all it is told of, cut into Stationed > Sequence > Scene > SubScene; a stage's SubScene is made at its table
