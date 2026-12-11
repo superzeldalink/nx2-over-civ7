@@ -3,10 +3,11 @@
 was, a hundred times a second, and the game's graphics calls as they began and ended, over the last minute or so before the game
 ended.
 
-    python3 -I recorder.py <recorder.dat> [--log <log.txt>] [--last <ms>] [--all]
+    python3 -I recorder.py <recorder.dat> [--log <log.txt>] [--last <ms>] [--all] [--regs <regs.dat> [--regs-last <n>]]
 
 --log names the threads by the loader's log ("thread N of the game's", their priority and core); --last is the stretch before
-the end that is shown thread by thread (2000 ms); --all prints every record in order.
+the end that is shown thread by thread (2000 ms); --all prints every record in order. --regs reads regs.dat (the recorder's text "hot <module> <from> <to>"): a thread's registers
+about every millisecond while it was in that stretch of code; the last --regs-last (12) looks are shown whole, the rest by place.
 
 The file comes from the console: it is only read here, as data."""
 import argparse
@@ -106,13 +107,80 @@ def call_name(h, what):
     return 'watched call %d' % what
 
 
+REG_V = list(range(8)) + list(range(16, 27))
+
+
+def show_regs(path, mods, names, last):
+    data = open(path, 'rb').read()
+    if len(data) < 0x1000 or data[:8] != b'NX2REG1\0':
+        print('%s: not a register file (no NX2REG1 at its start)' % path)
+        return
+    head, rec, nrecs, hot_us = struct.unpack_from('<4I', data, 8)
+    module = data[40:72].split(b'\0')[0].decode('ascii', 'replace')
+    hot_from, hot_to, off_from, off_to = struct.unpack_from('<4Q', data, 72)
+    seq_head, periods = struct.unpack_from('<2I', data, 104)
+    if rec != 640 or head + rec * nrecs > len(data):
+        print('%s: a register file of another shape' % path)
+        return
+    regs = []
+    for k in range(nrecs):
+        at = head + rec * k
+        ms, kind, slot, seq, psr = struct.unpack_from('<IHHII', data, at)
+        if kind != 3:
+            continue
+        tick, ran, pc, sp = struct.unpack_from('<4Q', data, at + 16)
+        fpcr, fpsr = struct.unpack_from('<2I', data, at + 48)
+        x = struct.unpack_from('<31Q', data, at + 56)
+        v = [data[at + 304 + 16 * j:at + 320 + 16 * j] for j in range(19)]
+        regs.append(dict(ms=ms, slot=slot, seq=seq, psr=psr, tick=tick, ran=ran, pc=pc, sp=sp, fpcr=fpcr, fpsr=fpsr, x=x, v=v))
+    regs.sort(key=lambda r: r['seq'])
+    print('\nregs.dat: %s+%x..%x, a look about every %u us; %d looks kept, %d stretches ended (the head says seq %d)' % (
+        module, off_from, off_to, hot_us, len(regs), periods, seq_head))
+    if not regs:
+        return
+    stretches, cur = [], [regs[0]]
+    for r in regs[1:]:
+        if r['slot'] != cur[-1]['slot'] or r['ms'] - cur[-1]['ms'] > 500:
+            stretches.append(cur)
+            cur = []
+        cur.append(r)
+    stretches.append(cur)
+    for st in stretches:
+        print('  %s: %d looks from %.3f s to %.3f s' % (names.get(st[0]['slot'], 'slot %d' % st[0]['slot']), len(st), st[0]['ms'] / 1000,
+                                                       st[-1]['ms'] / 1000))
+    print('the last stretch, by place (look, ms, pc):')
+    for r in stretches[-1][-200:]:
+        print('  %6d %9.3f  %s  lr %s' % (r['seq'], r['ms'] / 1000, where(mods, r['pc']), where(mods, r['x'][30])))
+    for r in regs[-last:]:
+        print('\nlook %d at %.3f s, %s, pc %s, sp %x, psr %x, fpcr %x, fpsr %x, ran %d ticks' % (
+            r['seq'], r['ms'] / 1000, names.get(r['slot'], 'slot %d' % r['slot']), where(mods, r['pc']), r['sp'], r['psr'], r['fpcr'],
+            r['fpsr'], r['ran']))
+        for k in range(0, 31, 4):
+            print('  ' + '  '.join('x%-2d %16x %-14s' % (j, r['x'][j], where(mods, r['x'][j]) if where(mods, r['x'][j]) != '%x' % (r['x'][j] & MASK) else '')
+                                   for j in range(k, min(k + 4, 31))))
+        for j, b in enumerate(r['v']):
+            f = struct.unpack('<4f', b)
+            print('  v%-2d %s  (%s)' % (REG_V[j], b[::-1].hex(), ' '.join('%.6g' % z for z in f)))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('file')
     ap.add_argument('--log')
     ap.add_argument('--last', type=int, default=2000)
     ap.add_argument('--all', action='store_true')
+    ap.add_argument('--regs')
+    ap.add_argument('--regs-last', type=int, default=12)
     args = ap.parse_args()
+    try:
+        report(args)
+    finally:
+        if args.regs:
+            h = read_head(open(args.file, 'rb').read())
+            show_regs(args.regs, h['modules'], thread_names(args.log), args.regs_last)
+
+
+def report(args):
     data = open(args.file, 'rb').read()
     h = read_head(data)
     recs = read_records(data, h)

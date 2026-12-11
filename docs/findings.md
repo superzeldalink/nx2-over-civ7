@@ -499,4 +499,7 @@ own speed; the game was made for faster storage, and in the emulator the process
 What is left that differs: the console's processor itself (its order of memory accesses between cores, its speed) and its
 graphics chip (what it writes that the processor reads). Not seen from here without a debugger; the one way left from the
 loader: thread 58's registers every millisecond while it is in that job, each written as it is taken.
+- The register recorder (`recorder` reading `hot main e8f60 ec890`, 2026-12-11 night): in the emulator, hosted, 272 looks of
+  thread 58 from 64.909 to 65.509 s (one every 2.2 ms there), the job's loop at main+e95c0..e96bc, every register readable
+  (kept/bananza-host/h-2). Only thread 58 is ever seen in that code (three recordings), so following it costs nothing else.
 

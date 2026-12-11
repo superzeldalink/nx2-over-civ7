@@ -163,7 +163,10 @@ RECIPES = {
         # writer for the card (the main thread 1.5 s at once, thread 58 0.6 s at 47 s, from the texture watch's lines); in the
         # emulator never. nowait: no thread of the game's waits for a line (as OoT since its stutter). heapsoften off: it showed no
         # heap short, and its half a MB a second went to the card the game reads its NUP from.
-        files={'nowait': b'', 'nowatch': b'', 'recorder': b''}),
+        # 2026-12-11 night: nowait didn't change the end (a third run, 239 ms into the job); the crash dump is encrypted; the card's
+        # slowness brought into the emulator didn't make it end. recorder's "hot": thread 58's registers about every millisecond while
+        # it is in that job (main+e8f60..ec890, its own function and what it calls), each look written as it is taken, to regs.dat.
+        files={'nowait': b'', 'nowatch': b'', 'recorder': b'hot main e8f60 ec890\n'}),
     '040057c02159a000': dict(proven=True),   # Nintendo Switch 2 Welcome Tour: its bezel patch runs on the console (2026-12-09)
     # Hollow Knight: Silksong: the sound patch with the output's sample format (two more words) ran on the console and held 90 s
     # (log: "the changes of exefs_patches have held (90 s): they stay"); the user: "silksong okay now, audio okay" (2026-12-10 evening).
