@@ -638,3 +638,16 @@ game asks for isn't there for this program. The next log names it.
   a Switch 1 program (nvdrv, vi:u, no stpl:u), despite its name; Tears of the Kingdom's holds 0400f2c0115b6001, a Switch 2
   program (stpl:u, ngc:u, no nvdrv), as OoT's and Bananza's do: the kind the loader runs.
 - GameShare: stpl:u is not in Civ VII's signed list (the console said 1015, not allowed); the list is signed by Nintendo.
+
+## Metroid Prime 4: the Switch 2's code for Switch games (2026-12-11, night)
+
+- kaiHEN's launch report (logs/kaihen/layeredfs/r-launch.txt): for Civ VII, the system loader mounts a second program,
+  0400000000000837, with three modules (compat0 9 KB, compat1 66 KB, compat2 29 MB, compressed) and its own main.npdm.
+  These are the "three unnamed modules" of 2026-12-08, loaded where subsdks go (between main and sdk). kaiHEN serves
+  hbloader for all three while `all.stub` is there: their place became the loader's 508 MB of spare code pages.
+- Civ VII is a Switch 1 program; under it nvdrv is allowed but never answered: no process serves it. The likely reading
+  (to be proven from their code): a Switch game's graphics on a Switch 2 go through these modules, in its own process.
+  So a Switch game (Metroid Prime 4) under the loader needs them loaded with it, in the order the system gives them.
+- No copy of them was on the PC (census.c's dump, never called since, took only 256 KB of each piece's code).
+  A one-time dump copies them off the console. Next, on the PC: what they export and import, which
+  services they ask for; then the loader loads them beside a Switch game's modules (main, compat*, subsdk*, sdk).
