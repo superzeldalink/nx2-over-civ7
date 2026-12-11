@@ -503,3 +503,25 @@ loader: thread 58's registers every millisecond while it is in that job, each wr
   thread 58 from 64.909 to 65.509 s (one every 2.2 ms there), the job's loop at main+e95c0..e96bc, every register readable
   (kept/bananza-host/h-2). Only thread 58 is ever seen in that code (three recordings), so following it costs nothing else.
 
+## Bananza: the job ends; the game ends just after (2026-12-11, 19:35 run, regs.dat)
+
+72 looks of thread 58's registers from 43.040 to 43.282 s: in the job (main+e9680, e96ec, e96f8 most) up to look 71, and at
+look 72, 1 ms later, at main+3cfb68 with its stack 0x300 above the job's: the job had returned. The console runs it in ~240 ms
+(the emulator 600 ms): the "200-250 ms into the job" of the four runs before was the job's whole length, not an end in it.
+The game ended within a few ms of look 72 (no look 73 on the card; looks are flushed every third). main+3cfb28 (reached by a
+jump from main+3cf514): under a lock at x0+0x58, a walk of a list at x0+8 whose nodes' objects (node+0x10) with bit 4 of +0x40
+get, for each of +0x30 entries, a float found through five pointers ([obj+0x10]+0x70 -> +0x40 -> +0x18[...] -> +0x18) turned
+to an int (fcvtzs) and stored at [obj+0x38]. Any of those pointers bad would be this end (a data abort). Not yet known: which
+thread faulted (the follower looks at thread 58 only), and what of it differs from the emulator, where thread 58 goes on to
+main+355ff0 and others after the job.
+
+## OoT, 2026-12-11 evening: out of memory beside the heap with texhalf
+
+Three runs: 19:08-19:12 (4.4 min; taken for a fault by mistake: the report was Bananza's of 19:05, same OccurrenceTick), 19:12-19:26
+(14 min, closed from HOME: the soft lock at Hyrule Castle after Impa left), 19:26-19:34 (7 min, fine). The long one had the
+mappings beside the heap refused at 13-22 s and from 727 s to the end (0-6 MB of the process free); the 7-minute one at 17 s
+and 43-82 s. The 28-minute run of 2026-12-10 had the same told (7026) and the same 1969 MB beside the heap and none refused.
+Texture pool written to 957 of 967 MB (it fills what it gets). CreateModelScene: at least 99.4 MB left after every request
+(allocs.txt), so its most was 368 MB of 467. The "KB mapped so" of the loader's lines is not the total mapped (an unmap of a
+range not all mapped is taken whole): it falls to 0. Change: told 6826, the pool 788 MB, CreateModelScene 403 MB.
+

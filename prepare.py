@@ -85,7 +85,15 @@ RECIPES = {
         # With the smaller textures (texhalf below) the first scene writes 524 of the pool's 967 MB; CreateModelScene had 31 MB
         # free and asks for 32 MB at a time, and 24 MB less of it ended the game in 3 minutes: now 131 MB free there (the
         # emulator, the console's memory, the user's save: the scene loads, nothing refused).
-        table=dict(told=7026, sizes={'TextureHeap': 946176, 'ゲームグラフィックス': 1504256, 'Actor': 288768, 'ActorInstanceHeap': 204800, 'Foliage': 174080}),
+        # 2026-12-11 evening (console, texhalf, told 7026): three runs. 14 minutes, then a soft lock at Hyrule Castle after Impa left
+        # (the user), with the mappings beside the heap refused from 727 s to the end, the process at 0-6 MB free; 7 minutes
+        # fine, refused at 17 s and 43-82 s; and both at the save's load. The 28-minute run (the same told, the same 1969 MB
+        # beside the heap, full textures) had none refused at all. With textures half the size, the pool keeps twice as many,
+        # and the cache beside the heap (what the game keeps of what is loaded) wants more than the 1969 MB. 200 MB of the heap
+        # given back to the room beside it (told 7026 -> 6826): TextureHeap 924 -> 788 MB (the first scene writes 528 of it),
+        # and CreateModelScene 467 -> 403 MB (ゲームグラフィックス -200 MB; allocs.txt of the 7 minutes: at least 99.4 MB left
+        # after every request, so its most in use was 368 MB).
+        table=dict(told=6826, sizes={'TextureHeap': 806912, 'ゲームグラフィックス': 1299456, 'Actor': 288768, 'ActorInstanceHeap': 204800, 'Foliage': 174080}),
         proven=True,
         # two pools whose sizes are numbers in the code (allocs.txt: who asked, how much of it was ever taken or written)
         words=[(0x2C00934, movz(0, 248 << 20), movz(0, 168 << 20), 'the foliage pool ("Foliage Scene Heap"): 248 -> 168 MB'),
