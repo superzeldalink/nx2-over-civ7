@@ -631,5 +631,10 @@ game asks for isn't there for this program. The next log names it.
   ratio they would want some 120-250 MB more than the 2060 MB here; and their room beside the voxel heap is not known.
 - Metroid Prime 4: the request it waits on is sm: for "nvdrv", the Switch's own graphics service: its program (the Switch 2
   Edition too) draws as a Switch game does (NVN over nvdrv, a 12 MB transfer memory for nv::InitializeGraphics). sm holds the
-  request: under Civ VII (a Switch 2 program) there is no nvdrv. main.c's note holds: such a game runs only over a host of the
-  same kind, and kaiHEN here starts over Civ VII only.
+  request, never refuses it: nvdrv is in Civ VII's signed list (Civ VII 0100c3601518c000 is itself a Switch 1 program: nvdrv,
+  vi:u; 49 services; `adhoc/npdmsvc.py`), so no one has registered it. Likely (not proven): on a Switch 2 a Switch 1
+  program's graphics are served by the compatibility modules loaded into its process (system title 0400000000000837), the
+  very block kaiHEN replaces for the loader (the 508 MB spare code pages). Metroid Prime 4's package holds only 010019a01e2f2000,
+  a Switch 1 program (nvdrv, vi:u, no stpl:u), despite its name; Tears of the Kingdom's holds 0400f2c0115b6001, a Switch 2
+  program (stpl:u, ngc:u, no nvdrv), as OoT's and Bananza's do: the kind the loader runs.
+- GameShare: stpl:u is not in Civ VII's signed list (the console said 1015, not allowed); the list is signed by Nintendo.
