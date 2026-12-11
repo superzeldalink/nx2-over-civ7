@@ -149,7 +149,7 @@ RECIPES = {
         # 306, ForStationedResource 309 of 350, StationedLayoutResource 269 of 300, ForLocalizeResource 17 of 41, VoxelSystemData
         # 6.6 of 97.5, ForPlayerResourceHeap 277 of 345 (it grew during the stage load: 20 MB only); and told 6128 -> 6168 (the
         # process kept 67 MB free beside the heap, and nothing took any of it in either run).
-        trial=dict(told=6168, sizes={'SubScene': 2242560, 'StationedResourceTexture': 409600, 'GSys': 246784, 'StationedResource': 348160, 'VoxelSystem': 61440,
+        trial=dict(told=6168, sizes={'SubScene': 2109440, 'StationedResourceTexture': 460800, 'GSys': 246784, 'StationedResource': 348160, 'VoxelSystem': 61440,
                                      'StationedLayoutResource': 286720, 'LocalizeResource': 31744, 'PlayerResource': 337920,
                                      'SequenceResource': 10240, 'Font': 25600},
                    looks=100, was_looks=40,
@@ -159,7 +159,9 @@ RECIPES = {
                         'PlayerResource 360 -> 340 MB; told 6128 -> 6168 MB (67 MB were free beside the heap). 2026-12-11 late: the voxel '
                         'heap (SubScene) 1770 -> 1890 MB so that the stage\'s 450 MB voxel block is given (it was refused), from SequenceResource '
                         '30 -> 10, VoxelSystem 80 -> 60, GSys 256 -> 241, PlayerResource 340 -> 330, Font 30 -> 25 MB. 2026-12-11 night: textures '
-                        'halved as they load (texhalf), the texture pool 700 -> 400 MB, the voxel heap 1890 -> 2190 MB for the second stage'),
+                        'halved as they load (texhalf), the texture pool 700 -> 400 MB, the voxel heap 1890 -> 2190 MB for the second stage. 23:30: '
+                        'texhalf off (the textures looked bad), the pool 450 MB, the voxel heap 2060 MB: the second stage ran out of room '
+                        'beside the voxel heap (its drawing thread\'s stack), which now gets 80 MB more'),
         # 2026-12-11: with this trial the console got further (seven more worker threads, the stage's set-up) and still ended,
         # some 45-55 s in, while the emulator with the same table and heap ran 280 s past it. The last heaps.txt was from the
         # title (written every 10 s): heapsoften has it written every second for five minutes, so the next one is from the end.
@@ -204,7 +206,20 @@ RECIPES = {
         # more lose their largest level). 700 -> 400 MB leaves 200 MB over that; SubScene 1890 -> 2190 MB. A stage with more
         # textures than the first could fill the pool: watch for missing textures. recorder without "hot": thread 58's job is
         # passed; where every busy thread was, as before.
-        files={'nowait': b'', 'nowatch': b'', 'allocs': b'', 'recorder': b'', 'texhalf': b''}),
+        # 2026-12-11 23:00 (the console: two runs into the second stage, the 20:52 table and this one): both ended the same way,
+        # seven seconds into the second stage's load, the game's own abort: its thread SceneGraphicsDrawer::Calc (main+471a54,
+        # made at main+461de0) got no 1 MB stack (main+1949e0 gave nothing: "MapMemory ... of 0x0 ... REFUSED", then Break from
+        # nn::os::CreateThread). That stack comes from the stage's scene heap (a frame heap, which allocs.c doesn't see), the room
+        # beside the voxel heap: the scene heap is "the rest" (2594.8 MB for the second stage, 2549.8 for the first), and up to
+        # the end of its six 20 MB actor heaps 2163 MB of it are taken; 432 MB were left beside for the second stage (388 for the
+        # first, which used some 367 of them). The 2190 MB voxel heap took all 300 MB the pool gave, so the room beside it was the
+        # same 432 MB, and the run ended the same way. And the halved textures looked bad on the console (blocky rock walls: most
+        # of Bananza's texture memory is ASTC 8x8 and 5x4; OoT's mostly 5x5 and BC). Now: texhalf off; the pool 700 -> 450 MB
+        # (the full textures were written 345 MB deep at the first stage, p-3; 355 on the console); SubScene 2060 MB (the second
+        # stage wants some 240 MB more of it than the first, which ended with 137.5 MB free at 1890: some 67 MB spare); the scene
+        # heap 250 MB larger, 80 of it beside the voxel heap (432 -> 512 MB). Not measured: how much beside the second stage
+        # takes in all (it ran out before its load was over).
+        files={'nowait': b'', 'nowatch': b'', 'allocs': b'', 'recorder': b''}),
     # Metroid Prime 4 Beyond (2026-12-11, its first start on the console, nothing staged for it): a black screen, no end. Its
     # SDK started, the save mounted, the language asked; then a transfer memory of 12 MB, and the main thread waited in a
     # message to a service (the loader's send_sync) for the two minutes the watch looked. 4 threads, no graphics call. Its heap

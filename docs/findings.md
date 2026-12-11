@@ -587,3 +587,31 @@ memory of 12 MB (access 0), where OoT and Bananza make two small ones (0x1000 ac
 starting the graphics driver. The main thread then waited in a message to a service for the two minutes watched (the loader's
 send_sync). `ipclog` names it next time. If the driver won't take the older start inside Civ VII's process, it may not be
 fixable from the loader.
+
+## Bananza's second stage: the scene heap, not the voxel heap (2026-12-11, two runs after 22:40)
+
+- Two console runs reached the second stage: one with the 20:52 table (voxel heap 1890 MB) and one with the 22:54 setup (2190
+  MB, textures halved). Both ended seven seconds into its load, after the game's 164th thread, by the game's own abort:
+  `MapMemory ... 100000 bytes of 0x0 ... REFUSED`, then `Break` from nn::os::CreateThread (the loader's create_thread_watched
+  between). The thread is `SceneGraphicsDrawer::Calc` (main+471a54; the object made at main+461de0, its stack asked of a heap
+  passed in, at main+461eb4: main+1949e0(size, heap, 0x1000)). The heap gave nothing.
+- That heap is the stage's scene heap (a frame heap: allocs.c doesn't see it; heaps.c says "another kind of heap"). The scene
+  heap is what is left of the sequence heap (2549.8 MB at the first stage, 2594.8 at the second, with the 20:52 table). In it,
+  in order: MultimediaHeap 80 MB, PhiveDynamics 8, the voxel heap, six ActorCreateHeaps of 20 MB: 2163 MB to their end; the
+  rest is the stage's own pieces: 388 MB at the first stage (it used some 367), 432 at the second, which ran out before its
+  load was over. The 22:54 setup gave the voxel heap all of the 300 MB the pool gave, so the room beside it didn't change.
+- The 1 MB stacks of the voxel code's own workers come from SceneInitializeTempHeap (15 MB, 2 MB each, five a stage).
+- The halved textures looked blocky on the console (most of Bananza's texture memory is ASTC 5x4, 815 MB, and 8x8, 490 MB, of
+  1864 MB in romfs/Tex; OoT's mostly ASTC 5x5 and BC). Halving only textures of 1024 and more would take 233 MB off all of
+  them (13%%), of 2048 and more 57 MB (3%%).
+- Now: no texhalf, the pool 450 MB, the voxel heap 2060 MB: the second stage should keep some 68 MB in the voxel heap, and
+  has 80 MB more beside it (512). How much beside it needs in all is not known.
+- Beyond: the main levels want the voxel heap 300 MB or more larger again. The process has 6869 MB; the game is told of 6168;
+  the loader's large pieces sit in Civ VII's spare code pages (452 MB, some 380 MB of them free), which the game's heap can't
+  take: only a heap of the game's made there in place of its parent (the allocation hook) could use them. Not done.
+
+## Metroid Prime 4: the request it waits on (2026-12-11, 23:00 run, ipclog)
+
+The last message sent is to sm: (the service manager), command 1 (a service by name), right after nv::InitializeGraphics's
+12 MB transfer memory; it is never answered. sm holds a request for a service no one has registered yet, so the service the
+game asks for isn't there for this program. The next log names it.
