@@ -445,3 +445,15 @@ the numbers rule it out.
   `heapsoften`; and at the start, the report's attachments listed in report.txt, those not a log copied to
   `<folder>/report-<name>.dat`.
 
+## Bananza with nowait (2026-12-11, 18:42 run)
+
+- No wait in the log any more (the texture watch's lines: 0 looks there), and the game got to the same place sooner (42.9 s in
+  place of 70-71 s): it ended 239 ms into main+e8f60's job, as twice before (202, 234 ms). The log's waits weren't it.
+- The report: `NxdmpIsAttached true`, `SyslogIsAttached true`; `ApplicationAliveTime 72`; OsVersion 23.0.1; the system's
+  counts far from their limits. The list of attachments: 0xf601 (the session closed) to all three ways asked: a service closes
+  a session sent a command it doesn't know or whose arguments don't fit, so the second and third were asked on a closed one.
+  Each way now on a manager of its own (5 ways of commands 6 and 5; the manager's others delete reports, never asked).
+- The game's threads have the same cores on the console and in the emulator (97 on cores 0-2, one on core 5), the process the
+  same memory (25-27 MB free after the heap, nothing refused): what differs is the machine (its processor, its graphics, their
+  speed).
+
