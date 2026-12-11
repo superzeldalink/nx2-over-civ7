@@ -462,7 +462,7 @@ the numbers rule it out.
 The list came by the manager's command 6 with a buffer the service chooses (a count of 2); the first way (a mapped buffer) closed
 its session as expected. Entries of 0x3c bytes: the attachment's id (16), two words (0, 2), its size (a word), its name (32):
 `syslog.bin.lz4` (50711 bytes) and `nxdmp.gz` (33946 bytes): the crash dump, compressed. The loader looked for the report's own
-id in the entries (a guess at the layout) and found none, so it copied nothing. Now (loader of 2026-12-11 18:58): the entries
+id in the entries (a guess at the layout) and found none, so it copied nothing. Now (loader of 2026-12-11, the 18:55 setup): the entries
 read so, `nxdmp.gz` copied to `<folder>/report-nxdmp_gz.dat` (each attempt on sessions of its own; read into a mapped buffer,
 else one the service chooses); the system's log only named. Bananza ended as before (the same job).
 
