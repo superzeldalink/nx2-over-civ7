@@ -1,7 +1,7 @@
 #!/bin/bash
 # hostrun.sh <out> <game folder on the card, as staged> <nup> <pool MiB> <rounds> <seconds> [NAME=value ...]
 # (pool: the free memory wanted at the loader's start + what the emulator has in use then + the 320 MB of remote memory;
-# 6747 gives the console's 6195 MB free with Bananza)
+# 7120 gives the console's 6195 MB free, with the 508 MB spare block counted (6747, from before it was, gives 5821 MB))
 # A game started by nx2-flow's loader in the emulator, as on the console over Civ VII (kaiHEN): the loader (sd/switch/nx2-flow/
 # nx2-game.nro) is the program, with kaiHEN's process description for Civ VII (sd/kaihen/contents/0100c3601518c000/exefs/
 # main.npdm), taken as a Switch 2 program, handed a session of ldr:ro as kaiHEN hands it (the emulator's local switches

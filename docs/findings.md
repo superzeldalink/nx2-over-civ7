@@ -400,3 +400,31 @@ begun and not ended.
   6195 MB free, textures made smaller as they load, draws, no refusal. The line "the port's own side ends the program:
   svcExitThread" after the watch's look 1195 is the watch thread ending: the console's log has it too, and the game goes on.
 
+## Bananza's recorder on the console (2026-12-11, 17:58 run)
+
+`recorder.dat` came back whole: 103239 records (58114 places of threads, 45125 graphics calls) from 0.69 s to 71.59 s after the
+recorder started. The batches are written every 50 ms and the next one never came: the game died within 50 ms after 71.593 s.
+In that last second:
+
+- Every thread of the game waited (frame, workers, loaders) except **thread 58** (priority 47, core 1), busy ~250 ms in one job:
+  the code at main+e95c0..e9da4 (called from main+d1bd0 < main+3f06ec < main+3c8ebc), a loop of float work that reads 64-byte
+  entries through 16-bit indices, one of them made from a float (`fcvtzs w11, s4` then `ldrsh x12, [x12, w11, sxtw #1]`).
+- The six workers of priority 54 (threads 86-91) ran ~200 ms each until 71.359 s, then waited.
+- Graphics went on to the end at 60 a second (window texture acquired, commands submitted); the main thread waited for the frame.
+- In the emulator (hosted as on the console, the r4 run) thread 58 ran the same job at the same point (72.11 -> 72.68 s, 570 ms)
+  and the game went on (main+3c8ebc, ...).
+
+The console's record of these ends is 2168-0002 (data abort). If thread 58 is the one that faulted, it is in that job: an index
+made from a float out of range would read where there is no memory. Not proven: a thread woken in those 50 ms could be the one.
+Next (loader of 2026-12-11 evening): `report.txt`, the fields of the console's own report of the fault (erpt_fields.c), which may
+say where the program was.
+
+## OoT with only texhalf and the game's own table (emulator, hosted, the console's memory; 2026-12-11)
+
+Asked by the user. The game's own table: 6026 MB of heaps and 2802 MB kept beside them, 8.8 GB, where the process over Civ VII has
+6.2 GB. Run so: the loader tells it 8226 MB, its heap is 5424 MB, 771 MB stay free; it asks the graphics driver for its texture
+pool (2432 MB) at the start, can't have it, and ends itself (Break). The textures being smaller doesn't help there: the pool is
+taken whole before a texture is read. Only the texture heap made smaller (all else the game's own) would need it at 475 MB, under
+the 524 MB the first scene writes with texhalf. So the other heaps' changes are needed; the user asked not to try such again when
+the numbers rule it out.
+
