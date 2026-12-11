@@ -428,3 +428,20 @@ taken whole before a texture is read. Only the texture heap made smaller (all el
 the 524 MB the first scene writes with texhalf. So the other heaps' changes are needed; the user asked not to try such again when
 the numbers rule it out.
 
+## The console's report of Bananza's fault, and the log's waits (2026-12-11, 18:26 run)
+
+- `report.txt` (loader 024025a): the report is MessagePack, 15846 bytes, 398 fields: the console, its settings, its storage, the
+  program (Civ VII's id: the host), `ErrorCode 2168-0002`, `CrashReportFlag`, `CrashReportHash`, `NxdmpIsAttached`,
+  `SyslogIsAttached`, `GpuCrashDumpIsAttached false`. **No registers, no callers in the report itself**: if anywhere, in an
+  attached crash dump ("nxdmp"). That first reader's filter matched words as parts of names and let through values it wasn't
+  meant to (PCIe counters, parental-control settings): now whole names only, a list of 32.
+- The 18:26 run (recorder on again) ended the same way: thread 58 202 ms into main+e8f60's job (the 17:58 run: 234 ms; the
+  emulator: through it in 561 ms). The job is the function at main+e8f60, called through an object's table (main+d1bcc).
+- In the 17:58 run the game's threads were caught 1783 times waiting in the loader's log writer for the card (`nx2_log` ->
+  svcSleepThread: a line waits for the card's open, write, sync and close): the main thread 1.5 s at once at the start, 1 s,
+  0.7 s; thread 58 0.6 s at 47 s, logging a texture it made (`texture_seen`). In the emulator's run: never. A thread of the
+  game's held that long where no other is is a timing the game never has on its own, and only the console has it.
+- Next (loader 2026-12-11 evening, the 18:40 setup): Bananza with `nowait` (no thread of the game's waits for a line) and without
+  `heapsoften`; and at the start, the report's attachments listed in report.txt, those not a log copied to
+  `<folder>/report-<name>.dat`.
+

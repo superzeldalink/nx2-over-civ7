@@ -158,7 +158,12 @@ RECIPES = {
         # 2026-12-11 afternoon: nowatch didn't change it (the user: "bananza still fail"). The emulator with the loader hosted as on
         # the console (hostrun.sh) runs past that point too, so the end is the console's own. recorder: where every busy thread was,
         # 100 times a second, and the graphics calls, in recorder.dat as the game runs (recorder.py reads it).
-        files={'heapsoften': b'', 'nowatch': b'', 'recorder': b''}),
+        # 2026-12-11 evening: two runs with the recorder, both ended inside the same job of thread 58's (main+e8f60, 200-250 ms into
+        # it), which the emulator runs through in 561 ms. And the game's threads were found 1783 times waiting in the loader's log
+        # writer for the card (the main thread 1.5 s at once, thread 58 0.6 s at 47 s, from the texture watch's lines); in the
+        # emulator never. nowait: no thread of the game's waits for a line (as OoT since its stutter). heapsoften off: it showed no
+        # heap short, and its half a MB a second went to the card the game reads its NUP from.
+        files={'nowait': b'', 'nowatch': b'', 'recorder': b''}),
     '040057c02159a000': dict(proven=True),   # Nintendo Switch 2 Welcome Tour: its bezel patch runs on the console (2026-12-09)
     # Hollow Knight: Silksong: the sound patch with the output's sample format (two more words) ran on the console and held 90 s
     # (log: "the changes of exefs_patches have held (90 s): they stay"); the user: "silksong okay now, audio okay" (2026-12-10 evening).
