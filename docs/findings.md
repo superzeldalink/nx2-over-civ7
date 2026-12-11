@@ -651,3 +651,45 @@ game asks for isn't there for this program. The next log names it.
 - No copy of them was on the PC (census.c's dump, never called since, took only 256 KB of each piece's code).
   A one-time dump copies them off the console. Next, on the PC: what they export and import, which
   services they ask for; then the loader loads them beside a Switch game's modules (main, compat*, subsdk*, sdk).
+
+## Metroid Prime 4: the Switch 2's code for Switch games, read and loaded (2026-12-12)
+
+From the console's own memory (a one-time dump, `logs/nx2-flow/0100c3601518c000/hostcode*`; the modules never ran:
+kaiHEN's hbloader stood in for rtld, so they are as the system loader mapped them, unrelocated). PC tools in
+`adhoc/compat-2026-12-12/`: `modules.py` (images and layouts), `linkcheck.py`, `dis.py`, `uses.py`, `svcnames.py`,
+`mknso.py` (the card's files).
+- **Three modules, after main, before the subsdks and the SDK** (the console's order): compat0 nnCompatTrampoline (8 KB code;
+  per-game patches, `nnCompatPatchFor<code>*`, and two tables with markers a system loader would read), compat1 nnCompatThin
+  (48 KB code: 773 `pfnc_nvn*`, nn::fs/nn::os overrides, its own `nnosInitialize` and `nninitInitializeSdkModule`), compat2
+  nnCompat (44 MB code, 17 MB read-only, 4.6 MB data, 152 MB bss: nv::InitializeGraphics, nvnBootstrapLoader, nn::vi, movie,
+  album, oe, its own GPU client). Their names come first in the lookup order and take over 383 of the SDK's, 139 of subsdk0's
+  and 6 of main's. With Metroid Prime 4's modules every name they ask for is found (only two weak ZSTD trace names aren't).
+- **How the Switch game's graphics get there**: the SDK's nv::InitializeGraphics asks sm for "nvdrv", which no one serves on
+  a Switch 2 (the black screen: sm holds the request). nnCompat's own nv::InitializeGraphics takes its place; nnCompat answers
+  the nvdrv names inside the process (its service wrapper looks a name up in a table of its own before asking sm).
+- **Its settings** (`nn::compat::CompatibilityParameter`): nnCompatThin's nnosInitialize takes the SDK's place, asks the kernel
+  whether its second argument is memory the program may write, and if so reads a pointer at +8 of it: the settings. That
+  argument is what rtld hands nn::init::Start, the program's arguments block (u32 size, u32 length, 0x18 reserved, the
+  arguments); the SDK's nnosInitialize reads the same block. The settings: 11 entries of {pointer, s32 size} (stretches of the
+  game's modules, their api_info, where "SDK MW+Nintendo+NintendoSdk_nnSdk-<version>" is: Metroid Prime 4's sdk has
+  19_3_15; without such a name the code ends the program), a count at +0xB0, and four u64 of flags at +0xB8 (graphics),
+  +0xC0 (movie), +0xC8 (audio), +0xD0 (the rest), read by nn::compat::Get*ControlData; nnCompat tests single bits of them.
+  **The console's own block was not seen**: in the dump the arguments block (after rtld's memory: 0x1000 bytes, length 1)
+  had 0 at +8, with kaiHEN's code in rtld's place. The loader now makes the block, with the two api_info stretches and no flags
+  (0: none of the console's per-game changes). Not known: whether Metroid Prime 4 gets flags on a console of its own.
+- **Its modules' records** (rtld's ModuleObject): nnCompat's nn::ro::LookupNextSymbolForCompat walks g_pAutoLoadList from the
+  list's +8 to the module after (the SDK walks it so too), and finds the caller's module by base (+0x28) and size (+0xB8),
+  the Switch 2 layout (Metroid Prime 4's SDK 19.3 uses it as well: its modules begin with the word 1). It reads its own
+  record's +0x20 to choose: a word there means the older layout (base at +0x20, the caller's memory asked of the kernel).
+  The loader's list ran the other way (its +8 is the module before) and left the size at 0; for a game with the compat modules
+  it now links the list the console's way and gives the size; for every other game nothing changed.
+- **The applet service**: nnCompat opens its own object on appletOE with command 2000
+  (`IApplicationProxyServiceForNxCompat` -> `INxCompatApplicationFunctions`), then asks it commands 2020 and 2030 (2030 must
+  hand back a handle). The loader refused 2000 (it answers the root object's commands itself); now it sends 2000 on to the
+  system, on the host library's session, as the other applet objects are.
+- **In the emulator** (hosted as on the console, Metroid Prime 4 with the three modules; `kept/mp4-host/c3-log.txt`):
+  six modules linked with nothing missing, compat2 in the spare code pages, nnCompatThin's start read the settings and found
+  the SDK 19.3.15, the SDK's start ran (a 3 GB heap), nnCompat reached the applet service, the system answered 2000 and 2020;
+  2030 got no handle (the emulator's object for it is an empty stand-in) and the code ended the program there. **That is where
+  the PC stops: what comes after (the GPU through nnCompat) only the console can show.**
+- Not done: the trampolines (per-game patches the system would apply; whether Metroid Prime 4 has one is not known).

@@ -225,7 +225,9 @@ RECIPES = {
     # message to a service (the loader's send_sync) for the two minutes the watch looked. 4 threads, no graphics call. Its heap
     # 6126 MB (6144 asked first: refused). No table of heaps of the kind heaps.c reads. ipclog: every message to a service
     # said, as it is sent too (svc.c), so the one that never comes back is named.
-    '010019a01e2f2000': dict(files={'ipclog': b''}),
+    # Metroid Prime 4 (a Switch program): its graphics through the Switch 2's code for Switch games, loaded after its main by the
+    # loader (<folder>/compat; the modules in nx2-flow/compat/, made from the console's memory: adhoc/compat-2026-12-12/mknso.py).
+    '010019a01e2f2000': dict(files={'ipclog': b'', 'compat': b''}),
     '040057c02159a000': dict(proven=True),   # Nintendo Switch 2 Welcome Tour: its bezel patch runs on the console (2026-12-09)
     # Hollow Knight: Silksong: the sound patch with the output's sample format (two more words) ran on the console and held 90 s
     # (log: "the changes of exefs_patches have held (90 s): they stay"); the user: "silksong okay now, audio okay" (2026-12-10 evening).
@@ -789,6 +791,20 @@ def main():
         failed += len(bad)
         state = 'WRONG (see above)' if bad else 'nothing made' if not plan.files else 'ready' + (', %d things not done' % len(plan.unknown) if plan.unknown else '')
         lines.append('%s  %-9s %-28s %s' % (g.title, plan.kind.split(' (')[0][:9], state, os.path.basename(path)[:60]))
+    # (the Switch 2's code for Switch games, for a game whose folder has "compat": made on the PC from the console's own memory,
+    # cache/compat/card, never in git; one copy on the card for all such games)
+    made = os.path.join(cache, 'compat', 'card')
+    if os.path.isdir(made):
+        dest = os.path.join(os.path.abspath(a.sd), 'nx2-flow', 'compat')
+        for n in sorted(os.listdir(made)):
+            if not n.endswith('.nso.zst'): continue
+            src, dst = os.path.join(made, n), os.path.join(dest, n)
+            if os.path.exists(dst) and open(dst, 'rb').read() == open(src, 'rb').read():
+                continue
+            if not a.dry:
+                os.makedirs(dest, exist_ok=True)
+                shutil.copy2(src, dst)
+            print('%s: nx2-flow/compat/%s (%d bytes)' % ('would write' if a.dry else 'written', n, os.path.getsize(src)))
     print('\n' + '\n'.join(lines))
     print('\nThe checks say that the files are what was meant and that the loader will take them. They don\'t say that a game then has enough memory '
           'for every place in it: only a run on the console does.')
