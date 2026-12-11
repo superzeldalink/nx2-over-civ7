@@ -615,3 +615,21 @@ fixable from the loader.
 The last message sent is to sm: (the service manager), command 1 (a service by name), right after nv::InitializeGraphics's
 12 MB transfer memory; it is never answered. sm holds a request for a service no one has registered yet, so the service the
 game asks for isn't there for this program. The next log names it.
+
+## Bananza plays the second stage; GameShare; Metroid Prime 4 is of the older kind (2026-12-11, 23:27-23:34 runs)
+
+- Bananza, the setup of 23:25 (no texhalf, pool 450, voxel heap 2060): into the second stage and on ("bananza works now"). Its
+  voxel heap there 195.3 MB free at the least, 182.5 in one piece (the first stage 307.5): the second stage takes 112 MB more of
+  it than the first, not the 240 the stages' table suggested. The 40 MB loads into it were refused 49 and 46 times and given
+  later, as before. No mapping refused.
+- The run ended when the user tried GameShare (local): the game calls nn::streamplay::Initialize (main+186f7f0), the service
+  stpl:u, which Civ VII's process isn't given; the loader's stand-in answers commands 1 and 9 with nothing, and the SDK ends the
+  program (result 2a2, Break from sdk+6ac46c). GameShare needs the console's own streaming service: not something a stand-in
+  can give.
+- Later levels: the main levels' pools in RSDB/VoxelHeapSize are larger again (Forest, Island, Storm: Raw, Hermite, octree and
+  fixed some 530-560 MB over the first stage's, where the second stage's table said 240 and took 112). With the second stage's
+  ratio they would want some 120-250 MB more than the 2060 MB here; and their room beside the voxel heap is not known.
+- Metroid Prime 4: the request it waits on is sm: for "nvdrv", the Switch's own graphics service: its program (the Switch 2
+  Edition too) draws as a Switch game does (NVN over nvdrv, a 12 MB transfer memory for nv::InitializeGraphics). sm holds the
+  request: under Civ VII (a Switch 2 program) there is no nvdrv. main.c's note holds: such a game runs only over a host of the
+  same kind, and kaiHEN here starts over Civ VII only.
