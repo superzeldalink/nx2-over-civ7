@@ -474,3 +474,29 @@ its command 0 with the attachment's id alone (its Open before 20.0.0) closed the
 hold their report's id: the opening may want both. Loader of the 19:03 setup: three ways of opening (the report's id then the
 attachment's, the other way round, the attachment's alone), two of reading, each on sessions of its own; the size not asked.
 
+## The crash dump is encrypted (2026-12-11, 19:05 run)
+
+Opened by the attachment's id then the report's (32 bytes; the report's id first: 0x1093; the attachment's alone: 0xf601), read
+into a mapped buffer: `nxdmp.gz`, 33724 bytes, copied whole. It is not gzip: no header, 7.8 bits a byte in every KB of it,
+nothing in it inflates. The report carries `EncryptionKeyGeneration` and `EncryptionKeyV1`: the console encrypts a dump for
+Nintendo's servers, and the key is theirs. Not readable here: no more asked of the console. (How to ask, for the record: erpt:r,
+the manager's command 6 with a count and a buffer the service chooses for the list, entries of 0x3c bytes; the session's
+command 2 for the attachment service, its command 0 with the attachment's id and the report's, command 1 to read.)
+
+## Bananza's loading thread on the console (from the 17:58 recorder)
+
+Thread 6 (priority 47), the game's loading thread, was inside the loader's reads of the NUP (`nx2_rom_ipc` -> `rom_image_read`
+-> `nx2_fs_file_read` -> svcSendSyncRequest) in ~60% of the looks for the 20 s before the job, steadily; in the emulator, 55
+looks in all. No read took 100 ms (none logged): many short ones. A console reads a microSD (Sdr104) with the processor at its
+own speed; the game was made for faster storage, and in the emulator the processor is the slow one. Tried on the PC with
+`<folder>/slowread` (loader, 2026-12-11 evening): each read of the game's own files as slow as a card.
+- Run so (hosted, `slowread` 10 MB a second and 2 ms a read, the console's memory; kept/bananza-host/s-1): the game got
+  to the job at 164 s (72 without), the loading thread in reads 85% of the time before it; thread 58 ran the job through in 585 ms
+  and the game went on to 418 s; no bad access of the processor's (the graphics' "Unmapped Device" reads, 11, are in every run).
+  The card's speed alone doesn't make the end. Nor the graphics memory: no call of the driver's failed on the console (21 pools,
+  27 of 320 MB in use), as in the emulator.
+
+What is left that differs: the console's processor itself (its order of memory accesses between cores, its speed) and its
+graphics chip (what it writes that the processor reads). Not seen from here without a debugger; the one way left from the
+loader: thread 58's registers every millisecond while it is in that job, each written as it is taken.
+
