@@ -227,7 +227,10 @@ RECIPES = {
     # said, as it is sent too (svc.c), so the one that never comes back is named.
     # Metroid Prime 4 (a Switch program): its graphics through the Switch 2's code for Switch games, loaded after its main by the
     # loader (<folder>/compat; the modules in nx2-flow/compat/, made from the console's memory: adhoc/compat-2026-12-12/mknso.py).
-    '010019a01e2f2000': dict(files={'ipclog': b'', 'compat': b''}),
+    # 2026-12-12 08:05 (the console, the 08:01 setup): past nnCompat's start, nnMain, the GPU through the applet service, nvn's
+    # names; the log stops inside nnCompat's nvnDeviceInitialize (after svc 0x80 on 8 KB) with no fault told. recorder: where
+    # every busy thread was at the end (the console's own report of the end is read at the next start, report.txt).
+    '010019a01e2f2000': dict(files={'ipclog': b'', 'compat': b'', 'recorder': b''}),
     '040057c02159a000': dict(proven=True),   # Nintendo Switch 2 Welcome Tour: its bezel patch runs on the console (2026-12-09)
     # Hollow Knight: Silksong: the sound patch with the output's sample format (two more words) ran on the console and held 90 s
     # (log: "the changes of exefs_patches have held (90 s): they stay"); the user: "silksong okay now, audio okay" (2026-12-10 evening).

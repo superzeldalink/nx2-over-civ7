@@ -705,4 +705,12 @@ kaiHEN's hbloader stood in for rtld, so they are as the system loader mapped the
   `nv::InitializeGraphics` (nnCompat's) asked the INxCompatApplicationFunctions object command 2000 for a handle, the GPU's
   as it looks. The emulator has none to give (a Switch 2 GPU service it doesn't have): **that is where the PC stops; the
   console's applet service is the one to answer it.**
+- **Console, 2026-12-12 08:05** (the 08:01 setup): the second appletOE session was given (the SDK's closed first, no retry
+  needed). The applet service answered INxCompatApplicationFunctions' 2000 with the GPU's session (`appletOE.000` in the
+  log: its requests are TIPC-shaped, types 20-1518, every one answered 0). nnMain ran, hid was set up (npad, six-axis,
+  vibration, touch), nn::vi opened the default display, the game asked nnCompat for all of nvn's functions and began
+  nvnDeviceInitialize: NvOsDrvOpen and ioctls over the GPU's session, an event, svc 0x80 (a Switch 2 call on memory the GPU
+  driver uses: set then cleared an attribute 0x20 on 8 KB, both 0). **The log stops there**, some 12 s into the run, with no
+  fault told to the loader (the main thread was waiting in a system call). The console's own report of that end is read at
+  the next start of the game (crash.txt, report.txt); the recorder is on for it from the 08:10 setup.
 - Not done: the trampolines (per-game patches the system would apply; whether Metroid Prime 4 has one is not known).
