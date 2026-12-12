@@ -19,7 +19,16 @@ SD="$E/run/user/sdmc"
 NRO="${HOST_NRO:-$TOP/sd/switch/nx2-flow/nx2-game.nro}"; NPDM="$OUT/host-main.npdm"
 # (kaiHEN's description allows cores 0 to 2; the console's kernel gives the process cores 0 to 5 all the same (GetInfo
 # CoreMask 3f in the console's log, and the game's thread put on core 5 there): the copy the emulator gets says 0 to 5)
-python3 -I - "$TOP/sd/kaihen/contents/0100c3601518c000/exefs/main.npdm" "$NPDM" <<'PY' || exit 1
+# (kaiHEN 23e59c7 on: the card has no edited main.npdm, only the title's sysres setting; the emulator gets Civ VII's own file
+# with that size, as kaiHEN serves it (from kaihen-original/bin/game/main.npdm, the same bytes but that word). An edited file
+# on the card, as before, is taken as it is.)
+SRC="$TOP/sd/kaihen/contents/0100c3601518c000/exefs/main.npdm"
+if [ "$(head -c 4 "$SRC" 2>/dev/null)" != META ]; then
+    MB=$(tr -dc 0-9 < "$TOP/sd/kaihen/contents/0100c3601518c000/sysres" 2>/dev/null); MB=${MB:-2}
+    python3 -I "$TOP/npdm_sysres.py" "$TOP/kaihen-original/bin/game/main.npdm" "$OUT/host-sysres.npdm" "$MB" > /dev/null || exit 1
+    SRC="$OUT/host-sysres.npdm"
+fi
+python3 -I - "$SRC" "$NPDM" <<'PY' || exit 1
 import sys, struct
 d = bytearray(open(sys.argv[1], 'rb').read())
 assert d[:4] == b'META'

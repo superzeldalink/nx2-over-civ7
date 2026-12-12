@@ -787,3 +787,26 @@ kaiHEN's hbloader stood in for rtld, so they are as the system loader mapped the
     with rounded corners, store art), 5 ("Metroid Prime 4: Beyond - Nintendo Switch 2 Edition") and 8 ("131072"): no NACP,
     no display version, no publisher, so they were written by whoever packed it. The other NUPs' come with their NACP's.
 - Not done: the trampolines (per-game patches the system would apply; whether Metroid Prime 4 has one is not known).
+
+## kaiHEN's sysres setting proven; Ocarina of Time ends when Link hums (2026-12-12, 18:36-18:39 runs)
+
+- kaiHEN 23e59c7 on the console (setup of 18:25): `kaihen/layeredfs/r-launch.txt` lists Civ VII's `main.npdm` in the view as
+  `source 0` (the native file; the two 87-byte notes in `exefs/` and `homebrew/` were ignored), and the loader's line says
+  "the title this was started over has 24 MB" (GetInfo: 24576 KB). No edited copy of the game's file is needed any more.
+- OoT, 216 s, ended 2168-0002 after the SDK aborted with 0xa99 (audio module, 5). The chain (where.py over the cached modules):
+  main+f48128 calls `nn::audio::ListVirtualInputDevices` (the microphone list, asked when Link hums), whose
+  `detail::` part aborts when `nn::audio::devmgr::Initialize()` fails; `devmgr::detail::InitializeImpl` returns 0xa99 when
+  `ConnectToHipcService` (auddmg:u) fails. auddmg:u is not in Civ VII's list (1015); the loader stands in for it, and did so at
+  the game's start (the same call, answered "none"). devmgr connects for each look and closes after.
+- Why the second connect was refused: the request to sm: is TIPC (type 17), but the loader looked for "SFCI" anywhere in the
+  buffer and found one the thread's earlier, longer requests had left; the request was not seen as one for a service, the
+  stand-in was not given, and the system's refusal went to the SDK. The same misreading was found in Metroid Prime 4's log
+  (2026-12-12) and fixed then for compat games only. Fixed for every game in nx2-flow 0d4111b (send_sync, stood_answer,
+  family_given), and a service stood in for before now reuses its stand-in slot (24 in all), so repeated looks can't use them up.
+- Emulator (hosted as on the console, auddmg:u refused by `<folder>/refuse`): OoT 300 s with the new loader, the stand-in at
+  its start, nothing refused, no break. The second request (humming) is beyond what the emulator reaches. Not proven on the
+  console yet. What humming then does: the game is told there is no microphone; whether it plays the song another way or does
+  nothing is not known.
+- The emulator hangs at boot every other start while it builds its saved shaders (`lichii-cache.v2.bin.booting` absent): an
+  empty `.booting` file beside the cache makes it skip that (`run/user/cache/shader/<title>/`). Two runs of the new loader that
+  hung so were taken for the loader's fault until the old loader was run the same way.
