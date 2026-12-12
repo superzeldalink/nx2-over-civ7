@@ -772,4 +772,13 @@ kaiHEN's hbloader stood in for rtld, so they are as the system loader mapped the
   nnCompat aborted at once (compat2+1acdb4). The 09:13 loader asks a refused 104 again as 102; before that it takes away
   the event's signal (svcResetSignal; the handle from the GPU session's 12 CreateEvent), since 102 signals the event once
   the memory is given back and nnCompat waits for it.
+- **Console, 2026-12-12 09:14** (the 09:13 setup): **Metroid Prime 4 plays**, 60 pictures a second at the end, 104 of 320 MB
+  of graphics memory in use; the 103s granted as 101 again; no [gpu] 104 line (no 104 refused in this run).
+  - **It runs as the Switch game, not the Switch 2 Edition**, and can't do otherwise: the NUP holds one package, the Switch
+    program 010019a01e2f2000 v0, its data the Switch's ("NX" paks, Z_198_NXPatch); main asks nothing of nn::aoc and has
+    nn::ec::ShowShopApplicationInformationForUpgrade (the shop page of the upgrade). nnCompat's nn::pl::IsRunningOnOunce is
+    `mov w0, #1`, so the game knows it is on a Switch 2. Nintendo sells the Switch 2 Edition as an upgrade pack (DLC); in
+    Tears of the Kingdom's NUP that is two more packages: 0400f2c0115b6001 (a Switch 2 program, kind 0) and 0100f2c0115b7001
+    (data, kind 2). A NUP with Metroid Prime 4's upgrade pack would be needed; if it holds a Switch 2 program, that runs
+    as the native games do, without nnCompat.
 - Not done: the trampolines (per-game patches the system would apply; whether Metroid Prime 4 has one is not known).
