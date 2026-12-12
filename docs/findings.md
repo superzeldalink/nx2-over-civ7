@@ -743,4 +743,9 @@ kaiHEN's hbloader stood in for rtld, so they are as the system loader mapped the
 - **The loader from the 08:41 setup**: for a game with `compat`, a 103 refused with 0x2f3 is asked again as 101 (byte 0x1c the
   device byte, then 0); a grant is handed to nnCompat as its 103's answer. The log says the memory's type and attribute and
   the remote memory then (`[gpu]` lines). Not tried on the PC: the emulator has no GSV service for a Switch program.
+- **Console, 2026-12-12 08:43** (the 08:41 setup): the same refusal (0x2f3) and crash (2168-0002, 19 s in), and **no `[gpu]`
+  line: the fallback never ran.** My test for a TIPC message was "no CMIF payload found", and the loader's payload() looks for
+  "SFCI" anywhere in the buffer: an earlier CMIF message had left one at +0x40 (the log called the request "command 12" for
+  the same reason). The 08:46 loader tests only the request's own words (type 119, six words, an appletOE.* session),
+  checked against the bytes the console logged.
 - Not done: the trampolines (per-game patches the system would apply; whether Metroid Prime 4 has one is not known).
