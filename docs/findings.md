@@ -781,4 +781,9 @@ kaiHEN's hbloader stood in for rtld, so they are as the system loader mapped the
     Tears of the Kingdom's NUP that is two more packages: 0400f2c0115b6001 (a Switch 2 program, kind 0) and 0100f2c0115b7001
     (data, kind 2). A NUP with Metroid Prime 4's upgrade pack would be needed; if it holds a Switch 2 program, that runs
     as the native games do, without nnCompat.
+  - **The menu's "Switch 2 Edition" name and cover are labels of the NUP's**, not the game's: a NUP package carries facts
+    (1 NPDM, 2 NACP, 3 icon, 4 display version, 5 title, 6 publisher, 7 a 32-byte hash, 8 a label of its maker's, e.g.
+    "tar_to_nup_totk_sw2_v143", "base"); the menu shows 5 and 3. Metroid Prime 4's package has only 1, 3 (a 256x256 JPEG
+    with rounded corners, store art), 5 ("Metroid Prime 4: Beyond - Nintendo Switch 2 Edition") and 8 ("131072"): no NACP,
+    no display version, no publisher, so they were written by whoever packed it. The other NUPs' come with their NACP's.
 - Not done: the trampolines (per-game patches the system would apply; whether Metroid Prime 4 has one is not known).
