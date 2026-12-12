@@ -765,4 +765,11 @@ kaiHEN's hbloader stood in for rtld, so they are as the system loader mapped the
 - **The 09:xx loader**: for a game with compat, a message's type alone says TIPC (16 and up), never the short way, so the
   fallback always runs and a refusal is logged with its true result (300 at most); ipcbytes logs at most 8 messages of each
   kind. Metroid Prime 4's folder: no ipclog (deleted from the card), nowait, nowatch.
+- **Console, 2026-12-12 09:05** (the 09:02 setup): **the game starts and shows its picture**, after 2-3 minutes of black (the
+  loader unpacks the NUP's packed files in memory on every start, its thread waits for that: packed_read, game.c; nothing
+  of it is kept on the card), and plays its first movie. Then it ended: the GPU worker's **104** (giving back GPU memory:
+  (its number 0x100004d, event 2), the shape of 102 DestroyGpuMemory, as the SDK's sdk+46bf94) was refused, 0x2f3, and
+  nnCompat aborted at once (compat2+1acdb4). The 09:13 loader asks a refused 104 again as 102; before that it takes away
+  the event's signal (svcResetSignal; the handle from the GPU session's 12 CreateEvent), since 102 signals the event once
+  the memory is given back and nnCompat waits for it.
 - Not done: the trampolines (per-game patches the system would apply; whether Metroid Prime 4 has one is not known).
