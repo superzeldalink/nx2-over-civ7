@@ -44,6 +44,7 @@ Build: `cd nx2-flow/menu && make DEVKITPRO=/opt/devkitpro PYTHON=python3` → `o
 |---|---|
 | `layeredfs/` (`codefs_mount.cpp`, `signed_policy.*`, …) | an R launch takes a checked `main.npdm` (same ACID/ACI0 as the game's) and reads only `/kaihen/contents/<id>/homebrew/` (`main.npdm`, `<module>.stub`; `main.stub` serves hbloader as main too); `prepareCodeFsCompanionMount` for the companion system title (`all.stub`), which turned out to free nothing; `/kaihen/layeredfs/r-launch.txt` (the code mounts and files of each R launch). Built with `-Os` for the resident's size limit |
 | `ro/source/spare_code.cpp` | RO commands 65020 ProtectSpareCode and 65021 WriteSpareCode |
+| `layeredfs/codefs_sysres*`, `codefs_mount.cpp`, `codefs_runtime.cpp` (23e59c7, 2026-12-12) | `/kaihen/contents/<id>/sysres` (a figure of MB): the title's own `main.npdm` is served with that system resource size (the word at 0x14), no edited copy needed. The resident's mount-time objects at -Os to fit 0x8000 (32136 bytes). Host tests: codefs-sysres-test, codefs-mount-test. Not yet proven on the console |
 | install | replace `/kaihen/bin/hen/main` (and `/kaihen/bin/ro/main` for RO), then start HEN again. Originals: `kaihen-original/` (no original RO there) |
 
 On the card for the host title: `/kaihen/contents/0100c3601518c000/exefs/main.npdm` (system resource 24 MB) and
