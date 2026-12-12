@@ -713,4 +713,12 @@ kaiHEN's hbloader stood in for rtld, so they are as the system loader mapped the
   driver uses: set then cleared an attribute 0x20 on 8 KB, both 0). **The log stops there**, some 12 s into the run, with no
   fault told to the loader (the main thread was waiting in a system call). The console's own report of that end is read at
   the next start of the game (crash.txt, report.txt); the recorder is on for it from the 08:10 setup.
+- **Console, 2026-12-12 08:11** (the 08:10 setup): the console's report of both ends: **2168-0002, a data abort** (not a GPU
+  error; `GpuCrashDumpIsAttached: false`), 13 s in. The same place as at 08:05. In nnCompat's GPU memory manager
+  (compat2+1a97a0): pin the range (1adcc0: svc 0x80 sets attribute 0x20), map it (1adae0 -> 1ae3c0: TIPC 0x77, cmd 103, an
+  address, a size, a byte and a word; the answer's word at +8 is the result), unpin (1acde0) on failure or when unmapping
+  (1aca80). The log: pin, TIPC 28 (a handle back) and 119 on the GPU's sessions, both 0, unpin. The recorder: the GPU thread
+  (thread 12, the one that made the svc 0x80) was inside a request to a service at the end (svc.c's SendSyncRequest), the
+  main thread waiting on an address (main+27b0c8), every other thread waiting; the thread that faulted wasn't seen (10 ms
+  between looks). The loader's own fault handler is never called on this kernel. Next: the bytes of the GPU's messages.
 - Not done: the trampolines (per-game patches the system would apply; whether Metroid Prime 4 has one is not known).

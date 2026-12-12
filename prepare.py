@@ -230,7 +230,11 @@ RECIPES = {
     # 2026-12-12 08:05 (the console, the 08:01 setup): past nnCompat's start, nnMain, the GPU through the applet service, nvn's
     # names; the log stops inside nnCompat's nvnDeviceInitialize (after svc 0x80 on 8 KB) with no fault told. recorder: where
     # every busy thread was at the end (the console's own report of the end is read at the next start, report.txt).
-    '010019a01e2f2000': dict(files={'ipclog': b'', 'compat': b'', 'recorder': b''}),
+    # 08:11 (the 08:10 setup): the console's report says 2168-0002, a data abort, 13 s in, at the same place. nnCompat had pinned
+    # 8 KB (svc 0x80), asked the GPU service to map it (TIPC 28 and 119 on the GPU's sessions, both answered 0), and unpinned it;
+    # its GPU thread was in a request to the GPU service when the process ended. ipcbytes: the first 80 bytes of each message to
+    # the GPU's sessions (appletOE.000*, 57 of them) and of each answer.
+    '010019a01e2f2000': dict(files={'ipclog': b'', 'compat': b'', 'recorder': b'', 'ipcbytes': b'appletOE.000'}),
     '040057c02159a000': dict(proven=True),   # Nintendo Switch 2 Welcome Tour: its bezel patch runs on the console (2026-12-09)
     # Hollow Knight: Silksong: the sound patch with the output's sample format (two more words) ran on the console and held 90 s
     # (log: "the changes of exefs_patches have held (90 s): they stay"); the user: "silksong okay now, audio okay" (2026-12-10 evening).
