@@ -121,7 +121,8 @@ RECIPES = {
         # on a microphone stream it never opened (told of no microphone: auddmg:u's stand-in), main+336ee7c. mic.c answers such
         # calls as on a stopped stream. nowait back (the start was slow without it), recorder off. micprobe (19:5x): does audin:u,
         # in Civ VII's own list, give this program a microphone (micprobe.c: its own thread, the game doesn't wait)?
-        files={'nowait': b'', 'allocs': b'', 'texhalf': b'', 'micprobe': b''},
+        # 20:2x: the console gives audin:u ("BuiltInHeadset", 48 kHz, sound: micprobe of 20:15): mic gives it to the game (mic.c).
+        files={'nowait': b'', 'allocs': b'', 'texhalf': b'', 'mic': b''},
         deep='oot'),
     '040074a01bf12000': dict(   # Donkey Kong Bananza
         # its heap is all it is told of, cut into Stationed > Sequence > Scene > SubScene; a stage's SubScene is made at its table

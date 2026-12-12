@@ -852,3 +852,11 @@ kaiHEN's hbloader stood in for rtld, so they are as the system loader mapped the
   the session; the emulator's sm: took it. Fixed (nx2-flow): RegisterClient and GetServiceHandle as CMIF, as libnx sends them
   (the loader's own library, on the console), TIPC's correct form if that is refused. Lesson: a request the emulator takes
   proves nothing about its form: send the forms the library already sends on the console.
+- Console, 20:15 (the corrected check): `RegisterClient 0; audin:u: 0`, one input `"BuiltInHeadset"`, opened `"DeviceIn"`
+  48000 Hz, 2 channels, 16-bit; four 8192-frame pieces in 0.87 s, the loudest 6876, 931, 472, 383 of 32768 (means 762 to 46):
+  **the console gives this program its microphone through audin:u.**
+- OoT's request: StreamFormat {sample format 2, channels 1, rate 48000} (main+3f11464; the SDK reads the rate at +8 and keeps
+  the 12 bytes at +0x114), 4800 frames; the game reads one 16-bit sample a frame (`ldrh`, then Q15 to float). State: Open 1,
+  Start 2, Stop 1, Close 0 (+0x110). The second stream is opened on `GetTrueRawAudioInputDevice`'s name, "TrueRawAudioIn".
+- The bridge (nx2-flow `mic.c`, `<folder>/mic`): the game's microphone calls answered from a ring the capture thread fills from
+  audin while a stream is started; `mic_ring.c` (ring, rate and channel conversion) tested on the PC under ASan/UBSan.
