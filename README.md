@@ -1,0 +1,104 @@
+# nx2-over-civ7
+
+Run Nintendo Switch 2 games (NUP files) with [nx2-flow](https://github.com/superzeldalink/nx2-flow/tree/nx2-over-civ7) on a Switch 2 whose
+only host title is a Switch 1 game: **Civilization VII**, started holding R on [kaiHEN](https://github.com/superzeldalink/kaihen/tree/nx2-over-civ7).
+
+> [!WARNING]
+> **Experimental. Use at your own risk.** Back up your saves first. Tested on one console only.
+
+> [!IMPORTANT]
+> **Use only dumps of games you own.** No games, keys, console files or Nintendo code are included, and nothing here
+> downloads them.
+
+## How it fits together
+
+A Switch 2 game normally gets about 9 GB of memory and the Switch 2's own services. Started over Civ VII, the game runs
+inside Civ VII's process. There it has about 6 GB, and only the services a Switch 1 title may use. Three repositories make
+that work:
+
+| Repository | What it is |
+|---|---|
+| [superzeldalink/nx2-flow](https://github.com/superzeldalink/nx2-flow/tree/nx2-over-civ7), branch `nx2-over-civ7` | Fork of [Olmectron/nx2-flow](https://github.com/Olmectron/nx2-flow) (0.7.3): the menu, and the game loader that runs a game inside the host's process. It fits the game's heaps into the memory there, and stands in for the services the host lacks. |
+| [superzeldalink/kaihen](https://github.com/superzeldalink/kaihen/tree/nx2-over-civ7), branch `nx2-over-civ7` | Fork of [SeanHeuc/kaihen](https://github.com/SeanHeuc/kaihen) (20261202.1). Its R launch leaves Civ VII's own code out of the process, so the game loader gets that memory, and sets the host's system resource size (`sysres`). |
+| **nx2-over-civ7** (this one) | The PC tools that prepare each game's folder for the card (memory tables, switch files), decoders for the loader's logs, an emulator bench, and the notes from getting it to work. The notes and the loader's comments call the tools `nx2-fit`. |
+
+## Tested games
+
+All on one console: Switch 2, system 23.0.1, handheld, kaiHEN 20261202.1 with the fork's changes, Civ VII as the host.
+
+| Game | Title ID | Result | Game folder |
+|---|---|---|---|
+| The Legend of Zelda: Ocarina of Time | `0400486024dec000` | **Plays.** Humming works with the console's microphone. One soft lock was seen in a 14-minute run (Hyrule Castle, after Impa left); after reloading it was fine. | memory table, `texhalf`, `nowait`, `mic` |
+| Donkey Kong Bananza | `040074a01bf12000` | **Plays** into the second stage. Starting GameShare closes the game. Smaller textures (`texhalf`) looked bad, so it runs with full-size ones. | memory table, `nowait`, `nowatch` |
+| Hollow Knight: Silksong | `040013c00e930000` | **Plays**, with sound. No memory table needed. | two small sound and movie-clock patches made by `prepare.py` |
+| The Legend of Zelda: Tears of the Kingdom – Switch 2 Edition | `0400f2c0115b6001` | **Runs** (tried on 2026-12-10); not played at length since. | the first-table rule (`heap-less`) |
+| Nintendo Switch 2 Welcome Tour | `040057c02159a000` | **Runs** (tried on 2026-12-10). | a patch that draws at 1920×1080 |
+| Metroid Prime 4: Beyond | `010019a01e2f2000` | **Plays, as the Switch 1 version.** The NUP tried holds only the Switch 1 program. It runs through the console's own Switch 1 support code (`compat`), after 2 to 3 minutes of black screen at the start. | `compat`, `nowait` |
+
+**Doesn't work:** GameShare, in any game. Civ VII may not use the console's streaming service, and no file on the card can
+change that.
+
+The switch files are explained in nx2-flow's [Files in a game's folder](https://github.com/superzeldalink/nx2-flow/blob/nx2-over-civ7/docs/wiki/Game-folder-files.md).
+
+## Setting up
+
+1. **kaiHEN:** download the zip from the [kaiHEN fork's release](https://github.com/superzeldalink/kaihen/releases) and
+   copy the contents of its `sdcard/` folder to the root of the SD card, as with kaiHEN's own release. It is the whole of
+   kaiHEN 20261202.1 with the fork's HEN and RO, plus the host settings for Civ VII:
+   - `kaihen/contents/0100c3601518c000/sysres` (containing `24`)
+   - the empty `.stub` files in `kaihen/contents/0100c3601518c000/homebrew/`
+   - `kaihen/contents/0400000000000837/homebrew/all.stub`
+
+   Then restart the console.
+2. **nx2-flow:** download the zip from the [nx2-flow fork's release](https://github.com/superzeldalink/nx2-flow/releases)
+   and copy its contents to the root of the SD card (`switch/nx2-flow/` and `nx2-flow/`), as with nx2-flow's own release
+   ([Installation guide](https://github.com/superzeldalink/nx2-flow/blob/nx2-over-civ7/docs/wiki/Installation.md)). Put your
+   NUP files in `/nx2-flow/games/` on the card.
+3. **Each game's folder:** on a PC, clone this repository, put your NUP files in its `games/` folder, and run from the
+   repository's root:
+
+   ```
+   python3 -I prepare.py --no-emulator
+   ```
+
+   It writes `sd/nx2-flow/<title id>/` for each game. Copy those folders to `/nx2-flow/` on the card. Without
+   `--no-emulator` it also runs each game's start-up code in a CPU emulator to read figures off it (this needs Python's
+   `unicorn`). The game is only read, never run natively.
+4. **Start:** start Civ VII holding R. The homebrew menu opens in its place. Start nx2-flow, then the game.
+
+The game's log, crash report and heap measurements are written to `/nx2-flow/<title id>/` on the card. With those copied
+back to `logs/nx2-flow/<title id>/`, `prepare.py` uses the measurements to fit the next memory table.
+
+## Workspace layout
+
+```
+nx2-over-civ7/
+├── prepare.py      makes each game's card folder (and checks what it made)
+├── *.py            readers for NUP, NSO, heap tables and patches; the memory-table maths (fit.py); log decoders (recorder.py, heapscan.py)
+├── emu/            the emulator bench and the PC tests of the loader's code
+├── adhoc/          one-off analysis scripts, by game (oot/, bananza/, wt/), compat/ and emu/; see adhoc/README.md
+├── docs/           the notes: findings, lessons, workflow, tools, emulator, changes, timeline
+├── games/          your NUP files                                   (not in git)
+├── sd/             what prepare.py makes for the card               (not in git)
+├── logs/           what you copy back from the card                 (not in git)
+├── cache/          the games' unpacked code, made by prepare.py     (not in git)
+└── nx2-flow/ kaihen/   clones of the two forks, if you build them  (not in git)
+```
+
+The PC tests of the loader's code (`emu/patchtest.py`, `emu/owntest.py`, `emu/statetest.py`) build its `fit.c` from a
+clone of the nx2-flow fork in `nx2-flow/`; [docs/tools.md](docs/tools.md) has the commands. The emulator scripts (`emu/`)
+use the Lichii emulator. It is looked for in `$NX2_EMU`, or in a folder named
+`eglantine` beside this repository. See [docs/emulator.md](docs/emulator.md).
+
+## Not included
+
+- **Anything made from a game:** heap tables, module lists, unpacked code. `prepare.py` remakes them from your own NUP files.
+- **The console's Switch 1 support modules** that `compat` needs. They are Nintendo's code, dumped from your own console's
+  memory (the dumping tool isn't published). From such a dump,
+  [`adhoc/compat/`](adhoc/compat/) rebuilds them (`modules.py`, then `mknso.py`).
+- **Console logs and saves.**
+
+## License
+
+MIT, for this repository's code and notes ([LICENSE](LICENSE)). nx2-flow and kaiHEN keep their own licenses; kaiHEN is
+GPL-2.0.

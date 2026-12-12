@@ -1,0 +1,23 @@
+# Your games, and everything made from them or from the console: never in git.
+# (No trailing slashes: these also match a symbolic link of that name.)
+/games
+/sd
+/logs
+/previous-builds
+/cache
+/kept
+*.nup
+*.nsp
+*.xci
+*.nso
+*.nso.zst
+*.byml
+*.zs
+*.zip
+
+# The two forks, if cloned here to build them.
+/nx2-flow
+/kaihen
+
+__pycache__/
+*.pyc
