@@ -51,12 +51,13 @@ def fresh(work, name):
 
 def main():
     a = sys.argv[1:]
-    root = os.path.dirname(os.path.dirname(HERE))
+    tools = os.path.dirname(HERE)
+    root = os.path.dirname(tools) if os.path.basename(tools) == 'nx2-fit' else tools  # the workspace: the folder above , or the tools' own folder at the root of a clone of nx2-over-civ7
     if '--root' in a:
         root = a[a.index('--root') + 1]
         del a[a.index('--root'):a.index('--root') + 2]
     fittest, work = os.path.abspath(a[0]), os.path.abspath(a[1])
-    cache, sd = os.path.join(root, 'nx2-fit', 'cache'), os.path.join(root, 'sd', 'nx2-flow')
+    cache, sd = os.path.join(tools, 'cache'), os.path.join(root, 'sd', 'nx2-flow')
     os.makedirs(work, exist_ok=True)
 
     # ---- a Unity game's sound and movies: the files prepare.py made, to the byte

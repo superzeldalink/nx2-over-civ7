@@ -4,7 +4,8 @@ the console each is a new process; the files it leaves are looked at after each.
 import os, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TOP = os.path.dirname(os.path.dirname(HERE))
+TOOLS = os.path.dirname(HERE)
+TOP = os.path.dirname(TOOLS) if os.path.basename(TOOLS) == 'nx2-fit' else TOOLS  # the workspace: the folder above , or the tools' own folder at the root of a clone of nx2-over-civ7
 sys.path.insert(0, os.path.join(HERE, '..'))
 import fit, heapdef
 

@@ -28,7 +28,7 @@ out by itself if the game ends at its start with them (fit.c, nx2_patch_*), and 
 import argparse, glob, json, os, re, shutil, struct, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TOP = os.path.dirname(HERE)
+TOP = os.path.dirname(HERE) if os.path.basename(HERE) == 'nx2-fit' else HERE  # the workspace: the folder above , or the tools' own folder at the root of a clone of nx2-over-civ7
 sys.path.insert(0, HERE)
 import heapdef, ips, nso, nup, nx2fit, zs
 
@@ -116,7 +116,7 @@ RECIPES = {
         # the user didn't want so many files to copy); now made so by the loader as the game loads each texture file (texhalf, the
         # loader's texhalf.c: nn::util::RelocationTable::Relocate answered, the file changed before the SDK's runs). The same
         # bytes as the files (all 20667 compared on the PC, the ARM build under Unicorn too), and in the emulator the same
-        # code put into the game's own (adhoc/oot-2026-12-11/cave): see docs/findings.md.
+        # code put into the game's own (adhoc/oot/cave): see docs/findings.md.
         # 2026-12-12 19:13, one round without nowait and with the recorder: the log of 19:32 ends at the game's PurgeInputStream
         # on a microphone stream it never opened (told of no microphone: auddmg:u's stand-in), main+336ee7c. mic.c answers such
         # calls as on a stopped stream. nowait back (the start was slow without it), recorder off. micprobe (19:5x): does audin:u,
@@ -231,7 +231,7 @@ RECIPES = {
     # 6126 MB (6144 asked first: refused). No table of heaps of the kind heaps.c reads. ipclog: every message to a service
     # said, as it is sent too (svc.c), so the one that never comes back is named.
     # Metroid Prime 4 (a Switch program): its graphics through the Switch 2's code for Switch games, loaded after its main by the
-    # loader (<folder>/compat; the modules in nx2-flow/compat/, made from the console's memory: adhoc/compat-2026-12-12/mknso.py).
+    # loader (<folder>/compat; the modules in nx2-flow/compat/, made from the console's memory: adhoc/compat/mknso.py).
     # 2026-12-12 08:05 (the console, the 08:01 setup): past nnCompat's start, nnMain, the GPU through the applet service, nvn's
     # names; the log stops inside nnCompat's nvnDeviceInitialize (after svc 0x80 on 8 KB) with no fault told. recorder: where
     # every busy thread was at the end (the console's own report of the end is read at the next start, report.txt).
@@ -675,7 +675,7 @@ def loader_reads(sub, build, image_path, text, work):
 
 def loader_start(folder, rel, work):
     """-> (what the loader's fit.c says at a start over a copy of the folder, the table in the copy's mods folder after it), or (None, None)"""
-    runtime = os.path.join(HERE, '..', 'nx2-flow', 'loader', 'runtime')
+    runtime = os.path.join(TOP, 'nx2-flow', 'loader', 'runtime')
     emu = os.path.join(HERE, 'emu')
     os.makedirs(work, exist_ok=True)
     prog = os.path.join(work, 'fittest')

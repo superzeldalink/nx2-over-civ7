@@ -7,8 +7,7 @@
 # through the socket file $S/dbg.sock (sockrelay.py); emumem.py and emucall.py take "unix:$S/dbg.sock".
 # The emulator's output: $E/run/run.log. NAME=value: more of the emulator's switches for this run (EDEN_NX2_...).
 set -eu
-E=${NX2_EMU:-$(cd "$(dirname "$0")/../../.." && pwd)/eglantine}; S=${NX2_EMU_SOCK:-/var/tmp/nx2-emu}
-HERE=$(cd "$(dirname "$0")" && pwd)
+HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/top.sh"; S=${NX2_EMU_SOCK:-/var/tmp/nx2-emu}
 MODE=$1; SECONDS_MOST=$2; GAME=$(readlink -f "$3"); shift 3
 mkdir -p "$S" "$E/run"; chmod 700 "$S"; rm -f "$S/dbg.sock"
 # (EMU_BIND_FILE="<file>|<path>": that file read-only at that path inside, over an empty file there; for a game file that can't be

@@ -4,8 +4,8 @@
 # (shot-NN.png), and every second round the game's heaps read (look-NN/heaps.txt, by memtest). One line a round in progress.txt.
 # Ends after <rounds>, or when the emulator is gone.
 set -u
-HERE=$(cd "$(dirname "$0")" && pwd); TOP=$(cd "$HERE/../.." && pwd); R=$TOP/nx2-flow/loader/runtime
-E=${NX2_EMU:-$(cd "$(dirname "$0")/../../.." && pwd)/eglantine}; S=unix:${NX2_EMU_SOCK:-/var/tmp/nx2-emu}/dbg.sock
+HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/top.sh"; R=$TOP/nx2-flow/loader/runtime
+S=unix:${NX2_EMU_SOCK:-/var/tmp/nx2-emu}/dbg.sock
 OUT=$1; ROUNDS=$2; TITLE=$3; BUTTON=${4:-A}
 mkdir -p "$OUT"
 gcc -O1 -g -w -DNX2_LOADER -I"$HERE/stubs" -I"$HERE" -I"$R" -DHEAPS_C="\"$R/heaps.c\"" -o "$OUT/memtest" "$HERE/memtest.c" "$R/fit.c" "$R/allocs.c" || exit 1
@@ -25,7 +25,7 @@ for n in $(seq -w 1 "$ROUNDS"); do
     if [ "${EMU_MAPPED:-0}" = 1 ]; then timeout 90 python3 -I "$HERE/emumapped.py" --server "$S" > "$OUT/mapped-$n.txt" 2>&1; fi
     # (EMU_POOLSCAN=1: how much of the texture pool has been written, by poolscan.py, from the heaps just read)
     if [ "${EMU_POOLSCAN:-0}" = 1 ] && [ -f "$OUT/look-$n/heaps.txt" ]; then
-      timeout 600 python3 -I "$TOP/adhoc/oot-2026-12-11/poolscan.py" "$S" "$E/run/run.log" "$OUT/look-$n/heaps.txt" > "$OUT/look-$n/pool.txt" 2>&1
+      timeout 600 python3 -I "$TOOLS/adhoc/oot/poolscan.py" "$S" "$E/run/run.log" "$OUT/look-$n/heaps.txt" > "$OUT/look-$n/pool.txt" 2>&1
     fi
   fi
   echo "round $n: at ${up:-?} s, ${pres:-?} frames shown; input $in, screenshot $sh, heaps ${heaps:-none}" >> "$OUT/progress.txt"

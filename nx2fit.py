@@ -21,6 +21,7 @@ what the game takes and who asks for it."""
 import argparse, os, struct, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+TOP = os.path.dirname(HERE) if os.path.basename(HERE) == 'nx2-fit' else HERE  # the workspace: the folder above , or the tools' own folder at the root of a clone of nx2-over-civ7
 sys.path.insert(0, HERE)
 import extract, fit, heapdef, ips, nso, nup, zs
 
@@ -221,7 +222,7 @@ def bezel_game(f, toc, paths, args, folder):
 def main():
     ap = argparse.ArgumentParser(description='what a Switch 2 game needs changed to run in the memory a program has on this console')
     ap.add_argument('nup')
-    ap.add_argument('--sd', default=os.path.join(HERE, '..', 'sd'), help='the folder that is copied to the card')
+    ap.add_argument('--sd', default=os.path.join(TOP, 'sd'), help='the folder that is copied to the card')
     ap.add_argument('--heaps', nargs='+', help='the game folder\'s heaps.txt, as the loader wrote it (and earlier ones)')
     ap.add_argument('--inside', nargs='+', default=[], help='entries of the table that are memory taken inside their parent, not heaps of their own (fit.py)')
     ap.add_argument('--keep', nargs='+', default=[], help='heaps to leave as they are')

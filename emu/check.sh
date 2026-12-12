@@ -6,7 +6,7 @@
 #   4. the same course again with the fitted table                                                                (closedloop.py replay)
 # Needs: the game's main image (unnso.py) as $MAIN, python3 with unicorn, gcc.
 set -e
-HERE=$(cd "$(dirname "$0")" && pwd); TOP=$(cd "$HERE/../.." && pwd); R=$TOP/nx2-flow/loader/runtime
+HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/top.sh"; R=$TOP/nx2-flow/loader/runtime
 W=$1; SEED=$2; MAPPED=$3
 MAIN=${MAIN:-/tmp/claude-1000/s/225278410674/scratchpad/oot/out/main.bin}
 TABLE=$TOP/oot-heapdef/step1/heapdef.byml; ORDER=$TOP/oot-heapdef/module-order.json; TOLD=7654
@@ -15,10 +15,10 @@ gcc -O1 -g -w -DNX2_LOADER -I"$HERE/stubs" -I"$HERE" -I"$R" -DHEAPS_C="\"$R/heap
 python3 "$HERE/closedloop.py" make "$MAIN" "$TABLE" "$ORDER" $TOLD "$W/loop" "$SEED" | tail -2
 NX2_FOLDER="$W/card/game" "$W/readtest" "$MAIN" "$W/loop/misc.bin" "$TABLE" "$W/card/mods" "$MAPPED" "$W/loop/arena-0.bin" "$W/loop/arena-1.bin" "$W/loop/arena-2.bin" | grep '^\[fit\]' | cut -c1-260
 rm -f "$W"/loop/arena-*.bin
-python3 -I - "$TOP" "$W" $TOLD <<'P'
+python3 -I - "$TOOLS" "$W" $TOLD <<'P'
 import json, sys
-top, w, told = sys.argv[1], sys.argv[2], int(sys.argv[3])
-sys.path.insert(0, top + '/nx2-fit')
+tools, w, told = sys.argv[1], sys.argv[2], int(sys.argv[3])
+sys.path.insert(0, tools)
 import fit, heapdef
 t = json.load(open(w + '/loop/truth.json'))
 head, rows = fit.measured(w + '/card/game/heaps.txt')

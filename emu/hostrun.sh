@@ -10,8 +10,7 @@
 # spare-page commands aren't there), nx2-flow/<title id>/ a copy of the given folder (its logs come back there).
 # Driven as emudrive.sh does (A pressed, screenshots, heaps); <out> gets the driver's files and the loader's folder after.
 set -u
-HERE=$(cd "$(dirname "$0")" && pwd); TOP=$(cd "$HERE/../.." && pwd)
-E=${NX2_EMU:-$(cd "$(dirname "$0")/../../.." && pwd)/eglantine}
+HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/top.sh"
 OUT=$(mkdir -p "$1" && cd "$1" && pwd); FOLDER=$(readlink -f "$2"); NUP=$(readlink -f "$3"); POOL=$4; ROUNDS=$5; MOST=$6; shift 6
 ID=$(basename "$FOLDER"); NAME=$(basename "$NUP")
 SD="$E/run/user/sdmc"
@@ -25,7 +24,7 @@ NRO="${HOST_NRO:-$TOP/sd/switch/nx2-flow/nx2-game.nro}"; NPDM="$OUT/host-main.np
 SRC="$TOP/sd/kaihen/contents/0100c3601518c000/exefs/main.npdm"
 if [ "$(head -c 4 "$SRC" 2>/dev/null)" != META ]; then
     MB=$(tr -dc 0-9 < "$TOP/sd/kaihen/contents/0100c3601518c000/sysres" 2>/dev/null); MB=${MB:-2}
-    python3 -I "$TOP/npdm_sysres.py" "$TOP/kaihen-original/bin/game/main.npdm" "$OUT/host-sysres.npdm" "$MB" > /dev/null || exit 1
+    python3 -I "$TOOLS/npdm_sysres.py" "$TOP/kaihen-original/bin/game/main.npdm" "$OUT/host-sysres.npdm" "$MB" > /dev/null || exit 1
     SRC="$OUT/host-sysres.npdm"
 fi
 python3 -I - "$SRC" "$NPDM" <<'PY' || exit 1

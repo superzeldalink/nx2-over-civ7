@@ -4,8 +4,7 @@
 # slot: A, Load: A), then frames watched for 60 s after the gameplay scene ("3D TIC"). Prints "scene <s>", the presents at
 # the scene and 60 s later, and "moving" or "stuck". The emulator is left running (stop it with emustop.sh).
 set -u
-HERE=$(cd "$(dirname "$0")" && pwd); TOP=$(cd "$HERE/../.." && pwd)
-E=${NX2_EMU:-$(cd "$(dirname "$0")/../../.." && pwd)/eglantine}; OUT=$(mkdir -p "$1" && cd "$1" && pwd); MOD=$2; shift 2
+HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/top.sh"; OUT=$(mkdir -p "$1" && cd "$1" && pwd); MOD=$2; shift 2
 GAME="$TOP/games/The Legend of Zelda Ocarina of Time [0400486024DEC000][v131072].nup"
 LD=$E/run/user/load/0400486024DEC000
 # (the emulator of a run before is stopped first: files it still has open can't be taken away)
@@ -38,5 +37,5 @@ if [ "${NX2_LOOK:-}" = 1 ]; then
     mkdir -p "$OUT/look-1"
     (cd "$OUT" && NX2_FOLDER="$OUT/look-1" timeout 400 "$MT" --looks 1 --title 0400486024dec000 python3 -I "$HERE/emumem.py" --server unix:/var/tmp/nx2-emu/dbg.sock --log "$E/run/run.log" > "$OUT/look-1/out.txt" 2>&1)
     tail -1 "$OUT/look-1/out.txt"
-    timeout 580 python3 -I "$TOP/adhoc/oot-2026-12-11/poolscan.py" unix:/var/tmp/nx2-emu/dbg.sock "$E/run/run.log" "$OUT/look-1/heaps.txt"
+    timeout 580 python3 -I "$TOOLS/adhoc/oot/poolscan.py" unix:/var/tmp/nx2-emu/dbg.sock "$E/run/run.log" "$OUT/look-1/heaps.txt"
 fi

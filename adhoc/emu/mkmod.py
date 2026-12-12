@@ -10,7 +10,8 @@ import os, struct, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..'))
 import heapdef
-TOP = os.path.join(HERE, '..', '..', '..')
+TOOLS = os.path.abspath(os.path.join(HERE, '..', '..'))
+TOP = os.path.dirname(TOOLS) if os.path.basename(TOOLS) == 'nx2-fit' else TOOLS  # the workspace: the folder above , or the tools' own folder at the root of a clone of nx2-over-civ7
 BUILD = 'E0F3CCFAF50065AE4EA01EB5AEB13B1A45DA3348'
 movz = lambda rd, v, x=0: (0xD2800000 if x else 0x52800000) | ((v >> 16 and 1) << 21) | (((v >> 16) or v) & 0xFFFF) << 5 | rd
 WORDS = {'foliage': [(0x2C00934, 0x52A15000)],                                    # the foliage pool 248 -> 168 MB

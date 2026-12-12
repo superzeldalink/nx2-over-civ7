@@ -11,7 +11,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import texmip as T
 
-SRC = os.path.join(HERE, '..', '..', '..', 'nx2-flow', 'loader', 'runtime', 'texhalf.c')
+TOOLS = os.path.abspath(os.path.join(HERE, '..', '..'))
+TOP = os.path.dirname(TOOLS) if os.path.basename(TOOLS) == 'nx2-fit' else TOOLS  # the workspace: the folder above , or the tools' own folder at the root of a clone of nx2-over-civ7
+SRC = os.path.join(TOP, 'nx2-flow', 'loader', 'runtime', 'texhalf.c')
 LIB = os.path.join(tempfile.mkdtemp(prefix='texhalf-'), 'libtexhalf.so')  # (built afresh each run)
 _lib = None
 

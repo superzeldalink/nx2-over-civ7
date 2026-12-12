@@ -176,7 +176,7 @@ With a 1024 MB pool the next limit is the actors' heap: its 133 MB are full at t
 actors' heaps reaching 184 MB.
 
 Tools of these trials: `emu/emutrial.sh` (one mod after another, a summary of each), `emusummary.py`, `blocks.py`
-(the blocks taken in one heap), `emumapped.py` (MB mapped in all and in the heap), and in `adhoc/emu-2026-12-10/`:
+(the blocks taken in one heap), `emumapped.py` (MB mapped in all and in the heap), and in `adhoc/emu/`:
 `mkmod.py` (a mod from sizes, words and a heap size), `actors.py`, `across.py`, `cmp_heaps.py`.
 
 ## Driving by hand, and a save to load (2026-12-10, 18:50 on)
@@ -223,7 +223,7 @@ Stutter: the 19:41 loader fixed it on the console (waits of 100 ms or more: 1 in
 - `emu/ootscene.sh <out> <mod folder or -> [NAME=value ...]`: OoT with the console's memory (pool 6339) and the given
   table mod as `trial-x`, the user's newest save loaded, frames watched 60 s after the scene. `NX2_LOOK=1`: then the heaps
   (`memtest`, built from the loader's heaps.c) into `<out>/look-1/heaps.txt`, and the texture pool's written pages
-  (`adhoc/oot-2026-12-11/poolscan.py`). It stops the run before (`emustop.sh`) before it clears the mod folder (an
+  (`adhoc/oot/poolscan.py`). It stops the run before (`emustop.sh`) before it clears the mod folder (an
   emulator still running holds files there), and says when the game ends (its abort, or a fault) instead of waiting.
 - Other mods are put in `run/user/load/0400486024DEC000/<name>/romfs/...` beside `trial-x`; the smaller textures as hard links
   (`cp -al`, same disk): `tex-x`.
@@ -234,7 +234,7 @@ Stutter: the 19:41 loader fixed it on the console (waits of 100 ms or more: 1 in
 ## Trying the loader's own code in the emulator (2026-12-11)
 
 The emulator runs a game without the loader, so a change the loader makes as the game runs can't be tried there as it is. For
-texhalf it was put into the game's own code instead: `adhoc/oot-2026-12-11/cave/` compiles the loader's texhalf.c
+texhalf it was put into the game's own code instead: `adhoc/oot/cave/` compiles the loader's texhalf.c
 (`-DNX2_TEXHALF_TEST -DNX2_TEXHALF_CAVE`: no counters, as the code pages can't be written) with devkitA64's gcc, freestanding
 and position-independent, into a flat block placed in OoT's spare bytes after its code (main+3c46300 to 3c47000; the emulator's
 built-in routines use up to main+3c462cc), and `mkcave.py` adds that block and the redirected calls to a mod's IPS. Check the

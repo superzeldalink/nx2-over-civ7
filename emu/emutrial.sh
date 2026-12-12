@@ -7,7 +7,7 @@
 # EMU_ENV="NAME=value ...": more settings for the emulator (e.g. EDEN_NX2_APP_POOL_MIB=6339: the console's memory).
 # EMU_MAPPED=1: at each look also the memory mapped (emumapped.py, about 20 s) into <out>/<name>/mapped-NN.txt.
 set -u
-HERE=$(cd "$(dirname "$0")" && pwd); E=${NX2_EMU:-$(cd "$(dirname "$0")/../../.." && pwd)/eglantine}
+HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/top.sh"
 OUT=$1; GAME=$2; TITLE=$3; ROUNDS=$4; MOST=$5; shift 5
 LOAD="$E/run/user/load/$TITLE"
 stop() { pkill -f "[e]muinner.sh"; pkill -f "[l]ichii-build/bin/eden-cli"; pkill -f "[s]ockrelay.py"; pkill -f "[X]vfb :7"; sleep 3; }

@@ -313,7 +313,7 @@ place. The same place both times: **the table is not what stops it.**
   1066.9 MB written at the first scene (the emulator gives memory zeroed: written 64 KB pages, `poolscan.py`). The heap reader
   can't see inside it (agl's own heap: free shows 0). A pool full from the start fits the missing NPCs, the seller, the token,
   the scrub's nut, the textures and the glare, and the load that failed at the Kokiri Emerald (state 4: failed).
-- **A mod: the textures without their largest level** (`adhoc/oot-2026-12-11/texmip.py`). The game's textures are
+- **A mod: the textures without their largest level** (`adhoc/oot/texmip.py`). The game's textures are
   BNTX 4.1.1 (platform "Ounc"), 20667 files in romfs/Tex (9 GB packed). In the block-linear form level 1 of a W×H texture is
   laid as level 0 of a W/2×H/2 one, so the smaller texture is the old one's bytes from level 1 on; only its description, the
   places of its levels, the data block's size and the relocation table change. A texture is changed only when the model gives
@@ -343,14 +343,14 @@ the game loads each texture file: `<folder>/texhalf` (nx2-flow `loader/runtime/t
   with the table's new place. A file is marked in its relocation table's word at +0x0C (the SDK's Relocate and Unrelocate read
   only +4, +8 and the sections) so a file relocated again isn't changed twice. No C library on the game's threads: its own loops.
   About 4 KB of stack for the textures of one file (64 at most; more and the file is left as it is).
-- **Checked against texmip.py:** `adhoc/oot-2026-12-11/texhalf_test.py` builds texhalf.c for the PC and gives it every
+- **Checked against texmip.py:** `adhoc/oot/texhalf_test.py` builds texhalf.c for the PC and gives it every
   one of the 20667 Tex files: 15168 changed to the same bytes as texmip.py's, 5499 left as they are, none changed a second time.
   The ARM build of the same code under Unicorn (`cave/cavetest.py`, one file in 25): 607 the same, 220 left, none different.
   The other texture files (991 outside Tex, the UI's) are all left as they are (one level each), and models and packs carry
   no texture files inside them (one in seven of 16556 looked at). So it changes the same 15168 textures as the files did.
 - **In the emulator** (which runs the game without the loader): the same C code compiled into the 3328 spare bytes after main's
   code (main+3c46300, 2836 bytes; the emulator's own built-in routines end at main+3c462cc), the five calls pointed at it
-  (`adhoc/oot-2026-12-11/cave/`: cave.c, cave.ld, mkcave.py; the mod `kept/oot-night/mods/cG` = cF's table and
+  (`adhoc/oot/cave/`: cave.c, cave.ld, mkcave.py; the mod `kept/oot-night/mods/cG` = cF's table and
   that). Stock texture files, the console's memory, the user's save: **the pool's use at the first scene 527.6 MB** (stock
   1046.9, the files 523.6); CreateModelScene 131.4 MB free; nothing refused; the game moving; the title drawn right.
 - Not known: how the textures look in play (the PC can't draw it), and whether a later place needs more than the pool's 967 MB.
@@ -656,7 +656,7 @@ game asks for isn't there for this program. The next log names it.
 
 From the console's own memory (a one-time dump, `logs/nx2-flow/0100c3601518c000/hostcode*`; the modules never ran:
 kaiHEN's hbloader stood in for rtld, so they are as the system loader mapped them, unrelocated). PC tools in
-`adhoc/compat-2026-12-12/`: `modules.py` (images and layouts), `linkcheck.py`, `dis.py`, `uses.py`, `svcnames.py`,
+`adhoc/compat/`: `modules.py` (images and layouts), `linkcheck.py`, `dis.py`, `uses.py`, `svcnames.py`,
 `mknso.py` (the card's files).
 - **Three modules, after main, before the subsdks and the SDK** (the console's order): compat0 nnCompatTrampoline (8 KB code;
   per-game patches, `nnCompatPatchFor<code>*`, and two tables with markers a system loader would read), compat1 nnCompatThin

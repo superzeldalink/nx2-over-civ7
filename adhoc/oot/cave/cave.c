@@ -3,7 +3,7 @@
 // which makes the file's textures smaller and then goes on to the SDK's Relocate with the table's (maybe new) place.
 #define NX2_TEXHALF_TEST
 #define NX2_TEXHALF_CAVE
-#include "../../../../nx2-flow/loader/runtime/texhalf.c"
+#include "texhalf.c"  // (built with -I <workspace>/nx2-flow/loader/runtime)
 
 void *cave_texhalf(u8 *t) {
     if (r32(t) != SIG_RLT) return t;
