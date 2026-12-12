@@ -810,3 +810,19 @@ kaiHEN's hbloader stood in for rtld, so they are as the system loader mapped the
 - The emulator hangs at boot every other start while it builds its saved shaders (`lichii-cache.v2.bin.booting` absent): an
   empty `.booting` file beside the cache makes it skip that (`run/user/cache/shader/<title>/`). Two runs of the new loader that
   hung so were taken for the loader's fault until the old loader was run the same way.
+
+## Ocarina of Time's humming: the stream it never opened (2026-12-12, 19:09 and 19:32 runs)
+
+- 19:09 (setup of 19:06, nowait on): ended again; the log stops long before the end (nowait: the last lines are lost), no break.
+  Console report: 2168-0002.
+- 19:32 (setup of 19:13: nowait off, recorder on; the start is slow without nowait): the second look at the microphones went
+  through the stand-in (`the port stands in for "auddmg:u" again`, commands 0 answered), so 0d4111b works. The log's last lines
+  are the game's first calls of `GetInputStreamState` (main+336ee48) and `PurgeInputStream` (main+336ee7c), then nothing.
+- main+336ee20 (when the flag at +0x13aa0 is 1): if stream +0x53a8 or +0x5708 is not in state 2, both are purged, the game's
+  pitch state reset (main+f48ae0: memsets only), and both started; no check that they were opened. `nn::audio::InputStreamType`
+  is one pointer to the SDK's stream, set by OpenInputStream only when it opens; Close and GetState check it (null: state 0),
+  Start/Stop/Purge/Read/GetFilledFrameCount/GetStatistics/gain don't (`ldr x0, [x0]` and on: Purge reads [null+0x340]).
+  Told of no microphone (main+f480c0 returns when the list is empty), the game opened none, and the purge read address 0x340.
+- Fix (nx2-flow, `mic.c`): those ten imports go to wrappers that, on a stream never opened, answer as a stopped stream (0, no
+  frames, zero statistics, gain 1) and say so once in the log (`[mic]`); an open stream goes to the SDK's own. For any game.
+  Humming then gets no sound in, so it should do nothing; the console has no microphone for a game started over Civ VII.

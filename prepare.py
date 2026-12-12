@@ -117,10 +117,10 @@ RECIPES = {
         # loader's texhalf.c: nn::util::RelocationTable::Relocate answered, the file changed before the SDK's runs). The same
         # bytes as the files (all 20667 compared on the PC, the ARM build under Unicorn too), and in the emulator the same
         # code put into the game's own (adhoc/oot-2026-12-11/cave): see docs/findings.md.
-        # 2026-12-12 19:1x, one round: the game still ended when Link hummed with the loader of 19:06, and nowait had lost the
-        # log's last lines (the log of 19:09 ends long before the end). Without nowait (the game waits for each line: some stutter)
-        # and with the recorder, for that one round; nowait back after.
-        files={'allocs': b'', 'texhalf': b'', 'recorder': b''},
+        # 2026-12-12 19:13, one round without nowait and with the recorder: the log of 19:32 ends at the game's PurgeInputStream
+        # on a microphone stream it never opened (told of no microphone: auddmg:u's stand-in), main+336ee7c. mic.c answers such
+        # calls as on a stopped stream. nowait back (the start was slow without it), recorder off.
+        files={'nowait': b'', 'allocs': b'', 'texhalf': b''},
         deep='oot'),
     '040074a01bf12000': dict(   # Donkey Kong Bananza
         # its heap is all it is told of, cut into Stationed > Sequence > Scene > SubScene; a stage's SubScene is made at its table
