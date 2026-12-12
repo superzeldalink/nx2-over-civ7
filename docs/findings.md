@@ -844,3 +844,11 @@ kaiHEN's hbloader stood in for rtld, so they are as the system loader mapped the
   started; no piece in 1 s (no microphone on the PC). OoT as before (look 1195, 24 textures), no fault.
 - What the console's log will decide: if audin:u is given and pieces come back with sound (louder when one speaks), a game's
   microphone can be given through it (the next step: OpenInputStream and the rest on top of audin, behind a switch file).
+- Console, setup of 20:06 (two runs, 20:06 and 20:07): Link hummed in both; `[mic]` answered PurgeInputStream, StartInputStream,
+  GetInputStreamFilledFrameCount and GetInputStreamStatistics on the streams never opened, and the game went on (the first run
+  was later closed from the HOME menu with no fault; the second played on at 59 a second). **The humming crash is fixed.**
+- The check itself failed at its first step: `sm: audin:u: f601`. Not the console's answer about audin:u: the check had sent
+  RegisterClient as TIPC with libnx's 8-byte PID placeholder (TIPC's RegisterClient has no data), and the console's sm: closed
+  the session; the emulator's sm: took it. Fixed (nx2-flow): RegisterClient and GetServiceHandle as CMIF, as libnx sends them
+  (the loader's own library, on the console), TIPC's correct form if that is refused. Lesson: a request the emulator takes
+  proves nothing about its form: send the forms the library already sends on the console.
