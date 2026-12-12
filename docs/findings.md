@@ -748,4 +748,21 @@ kaiHEN's hbloader stood in for rtld, so they are as the system loader mapped the
   "SFCI" anywhere in the buffer: an earlier CMIF message had left one at +0x40 (the log called the request "command 12" for
   the same reason). The 08:46 loader tests only the request's own words (type 119, six words, an appletOE.* session),
   checked against the bytes the console logged.
+- **Console, 2026-12-12 08:49** (the 08:46 setup): **every 103 was asked again as 101 and granted** (memories 0x1000001 on;
+  the memory: type 5, attribute 0x20, rw; remote memory 320 MB, 19 MB in use), the GPU maps (211) of them answered, **no
+  crash**. The native SDK passes the same byte in 101 (sdk+4683c4 `ldrb w7, [x1]`, the device's number), so the 101 asked
+  is the one a Switch 2 game makes. The game then ran for two minutes: two native images (the window's, UserSession 423,
+  429, 315), the display opened (UserSession 305 InitializeDisplayContext with version 0x300040000, a native game's SDK
+  0x300020000; DisplaySession 101 "default", 201, 212, 251, 111, 5, 51, 351, 359, and 231 again and again, which
+  Switchbrew doesn't list: newer than its page), nnCompat's applet command 2001 at nvnWindowInitialize, and the recorder
+  saw 343 nvnQueuePresentTexture (6-9 a second) and 1041 fence syncs. **The screen stayed black.**
+  - Its threads were mostly asleep in the loader's log (log.c, waiting for the card): ipclog logged every message, the
+    controllers' 1552 times. So it ran slowly.
+  - The loader's "result" of a TIPC answer was read from a leftover "SFCO" (the same payload() trouble): every answer of
+    the GPU's and the display's sessions read 0, the refused 103 too. A refusal on the display can't be seen in this log.
+  - The same leftover decided whether a TIPC message went the short way (straight to the system) or the long way (where
+    the 101 fallback is): with ipclog off it would have been chance.
+- **The 09:xx loader**: for a game with compat, a message's type alone says TIPC (16 and up), never the short way, so the
+  fallback always runs and a refusal is logged with its true result (300 at most); ipcbytes logs at most 8 messages of each
+  kind. Metroid Prime 4's folder: no ipclog (deleted from the card), nowait, nowatch.
 - Not done: the trampolines (per-game patches the system would apply; whether Metroid Prime 4 has one is not known).

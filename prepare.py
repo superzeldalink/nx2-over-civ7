@@ -236,7 +236,10 @@ RECIPES = {
     # the GPU's sessions (appletOE.000*, 57 of them) and of each answer.
     # 08:22 (the 08:17 setup): the bytes: the GPU worker's request 103 (GPU memory for the device, the 8 KB) was refused, 0x2f3,
     # then the crash. The 08:41 loader asks it again as 101, what a Switch 2 game's SDK asks (svc.c, gpu_103).
-    '010019a01e2f2000': dict(files={'ipclog': b'', 'compat': b'', 'recorder': b'', 'ipcbytes': b'appletOE.000'}),
+    # 08:49 (the 08:46 setup): every 103 asked again as 101 and granted, no crash; the game drew and presented 6-9 pictures a second
+    # for two minutes, the screen black. Its threads waited mostly in the loader's log (ipclog: every message, the controllers'
+    # by the thousand). From the 09:xx setup: no ipclog, nowait, nowatch; ipcbytes at most 8 messages of each kind.
+    '010019a01e2f2000': dict(files={'compat': b'', 'recorder': b'', 'ipcbytes': b'appletOE.000', 'nowait': b'', 'nowatch': b''}),
     '040057c02159a000': dict(proven=True),   # Nintendo Switch 2 Welcome Tour: its bezel patch runs on the console (2026-12-09)
     # Hollow Knight: Silksong: the sound patch with the output's sample format (two more words) ran on the console and held 90 s
     # (log: "the changes of exefs_patches have held (90 s): they stay"); the user: "silksong okay now, audio okay" (2026-12-10 evening).
