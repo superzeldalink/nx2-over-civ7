@@ -826,3 +826,21 @@ kaiHEN's hbloader stood in for rtld, so they are as the system loader mapped the
 - Fix (nx2-flow, `mic.c`): those ten imports go to wrappers that, on a stream never opened, answer as a stopped stream (0, no
   frames, zero statistics, gain 1) and say so once in the log (`[mic]`); an open stream goes to the SDK's own. For any game.
   Humming then gets no sound in, so it should do nothing; the console has no microphone for a game started over Civ VII.
+
+## A microphone through audin:u? The check (2026-12-12 evening)
+
+- Civ VII's signed service list (ACI and ACID, 49 each) has `audin:u`, `audout:u`, `audren:u`, and not `aud:u` or `auddmg:u`. OoT's
+  sound already reaches the console through the loader's local `aud:u` factory backed by audout:u and audren:u (svc.c), which
+  the same audio service registers; libounce notes that `aud:u` command 0 gives the audio *input* manager, the one registered as
+  audin:u. A Switch 2 game's microphone, though, goes through `auddmg:u` (devmgr: the list) and the Switch 2 streams (sysmix).
+- Metroid Prime 4 (a Switch 1 game, nnCompat loaded) calls `nn::compat::GetAudioControlData`; nnCompatThin gives
+  `nn::audio::GetAudioInName`: the Switch 1 audio input path exists on a Switch 2 for Switch 1 programs.
+- `micprobe.c` (nx2-flow; `<folder>/micprobe`, OoT's only): on its own thread at start (the game doesn't wait), sm: on a session
+  of its own (a request for a service no one registered is held by sm: until one does: nothing else waits behind it), audin:u,
+  ListAudioInsAuto (or ListAudioIns, also when the first names none), OpenAudioInAuto (or OpenAudioIn) on the first input or
+  the default, at 48 kHz 2 channels, start, two 32 KB buffers, up to four pieces with the loudest and mean sample of each, stop.
+- Emulator (hosted as on the console): audin:u given at once, 1 input listed, OpenAudioInAuto refused by the emulator (its
+  command 3 reads map-alias buffers only: "Invalid buffers"), OpenAudioIn "DeviceIn", 48000 Hz, 2 channels, format 2 (16-bit),
+  started; no piece in 1 s (no microphone on the PC). OoT as before (look 1195, 24 textures), no fault.
+- What the console's log will decide: if audin:u is given and pieces come back with sound (louder when one speaks), a game's
+  microphone can be given through it (the next step: OpenInputStream and the rest on top of audin, behind a switch file).
