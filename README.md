@@ -24,7 +24,8 @@ that work:
 
 ## Tested games
 
-All on one console: Switch 2, system 23.0.1, handheld, kaiHEN 20261202.1 with the fork's changes, Civ VII as the host.
+All on one console: Switch 2, system 23.0.1, handheld, kaiHEN 20261202.1 with the fork's changes, Civ VII as the host,
+every game started with nx2-flow's game loader.
 
 | Game | Title ID | Result | Game folder |
 |---|---|---|---|
@@ -65,6 +66,12 @@ The switch files are explained in nx2-flow's [Files in a game's folder](https://
    `--no-emulator` it also runs each game's start-up code in a CPU emulator to read figures off it (this needs Python's
    `unicorn`). The game is only read, never run natively.
 4. **Start:** start Civ VII holding R. The homebrew menu opens in its place. Start nx2-flow, then the game.
+
+   **Start games with the game loader, not through LayeredFS.** Over Civ VII a game plays only when it starts with
+   nx2-flow's game loader (straight from its NUP file). nx2-flow starts NUP files through LayeredFS by default, so set
+   **Settings > Start games** to *With the game loader* (or, for one game, **Y > Start**). If the menu asks **Unpack it
+   for LayeredFS?**, press **B**: that start unpacks the NUP into a folder and deletes the NUP file afterwards, and the
+   game won't play over Civ VII.
 
 The game's log, crash report and heap measurements are written to `/nx2-flow/<title id>/` on the card. With those copied
 back to `logs/nx2-flow/<title id>/`, `prepare.py` uses the measurements to fit the next memory table.
