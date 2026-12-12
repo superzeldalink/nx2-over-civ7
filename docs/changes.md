@@ -1,6 +1,6 @@
 # What was changed
 
-## nx2-flow (branch `lazy-memory`)
+## nx2-flow (branch `main`; `lazy-memory` until 2026-12-12)
 
 ### Game loader (`nx2-flow/loader/runtime/`)
 
@@ -38,7 +38,7 @@ Build: `cd nx2-flow/menu && make DEVKITPRO=/opt/devkitpro PYTHON=python3` → `o
 `docs/wiki/Automatic-changes.md` (new), `docs/layout.md` (the loader's files in a game's folder; `volume`),
 `loader/README.md`, `docs/wiki/Compatibility-and-LayeredFS.md`, `docs/wiki/Home.md`.
 
-## kaiHEN (branch `r-launch-npdm`, from tag 20261202.1)
+## kaiHEN (branch `main`, from tag 20261202.1; `r-launch-npdm` until 2026-12-12)
 
 | Where | What |
 |---|---|
