@@ -721,4 +721,26 @@ kaiHEN's hbloader stood in for rtld, so they are as the system loader mapped the
   (thread 12, the one that made the svc 0x80) was inside a request to a service at the end (svc.c's SendSyncRequest), the
   main thread waiting on an address (main+27b0c8), every other thread waiting; the thread that faulted wasn't seen (10 ms
   between looks). The loader's own fault handler is never called on this kernel. Next: the bytes of the GPU's messages.
+  (Corrected at 08:22: "both answered 0" was the system call's result, not the message's. 119 was refused, see below.)
+- **Console, 2026-12-12 08:22** (the 08:17 setup, ipcbytes on the GPU's sessions; 2168-0002 again, 16 s in): the bytes show the
+  sessions are the Switch 2's GSV ones (Switchbrew, "Switch 2: GSV services"; command = TIPC type - 16):
+  - UserSession (from INxCompatApplicationFunctions 2000): 4 BootWithRemoteMemory (process handle, ARUID 0x115, version
+    0x8000000000000007), 497 CreateGpuSessionWithRemoteMemory (version 4, as Bananza's SDK in the emulator), 1402
+    CreateNvDrv2UserSessionWithRemoteMemory (a CMIF nvdrv for the game's own SDK: Open, Ioctl, Ioctl3, QueryEvent, all 0),
+    434 ExistsAddressSpace.
+  - GpuSession: 11 GetEventIdRange (0-31), 12 CreateEvent, 21/22 the KUserWorkerSession, 41 CreateGraphicsDevice "NvRmGpu"
+    (device 2), 33 CreateGpuAddressSpace (0x2000000), 203 (kind 1, GPU addresses 0x800000000-0xbfffffffff), 202 the gsv
+    partition (0xc800000000-0xc8ffffffff). All 0.
+  - KUserWorkerSession: **103** with [0x26faf05000, 0x26faf06fff], the byte 2 (the graphics device's number, compat2+1a93d0
+    keeps it) and the event 1 (made by 12 just before; nnCompat waits for it after the answer, compat2+1adba0, and went on at
+    once). **Answer: 0x2f3** (module 243, the GSV/GPU one; description 1). Then nnCompat unpinned the 8 KB and the game
+    crashed. Switchbrew lists no 103 for that session; 101 CreateGpuMemory takes the same two addresses and two bytes (the
+    memory passed to svc 0x80 with 0x20 first), and a Switch 2 game's own SDK asks 101 (OoT's sdk+468430: byte 0x18 = 0, byte
+    0x1c = its kind) which the console grants. nnCompat has no 101 of that shape.
+  - Not known: why the console refuses 103. nnCompat is the console's own code (read from its memory), so its GSV service
+    knows 103; something the system sets up for a Switch game it starts itself (nnCompat runs from the process's start there)
+    is likely missing.
+- **The loader from the 08:41 setup**: for a game with `compat`, a 103 refused with 0x2f3 is asked again as 101 (byte 0x1c the
+  device byte, then 0); a grant is handed to nnCompat as its 103's answer. The log says the memory's type and attribute and
+  the remote memory then (`[gpu]` lines). Not tried on the PC: the emulator has no GSV service for a Switch program.
 - Not done: the trampolines (per-game patches the system would apply; whether Metroid Prime 4 has one is not known).

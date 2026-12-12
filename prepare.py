@@ -234,6 +234,8 @@ RECIPES = {
     # 8 KB (svc 0x80), asked the GPU service to map it (TIPC 28 and 119 on the GPU's sessions, both answered 0), and unpinned it;
     # its GPU thread was in a request to the GPU service when the process ended. ipcbytes: the first 80 bytes of each message to
     # the GPU's sessions (appletOE.000*, 57 of them) and of each answer.
+    # 08:22 (the 08:17 setup): the bytes: the GPU worker's request 103 (GPU memory for the device, the 8 KB) was refused, 0x2f3,
+    # then the crash. The 08:41 loader asks it again as 101, what a Switch 2 game's SDK asks (svc.c, gpu_103).
     '010019a01e2f2000': dict(files={'ipclog': b'', 'compat': b'', 'recorder': b'', 'ipcbytes': b'appletOE.000'}),
     '040057c02159a000': dict(proven=True),   # Nintendo Switch 2 Welcome Tour: its bezel patch runs on the console (2026-12-09)
     # Hollow Knight: Silksong: the sound patch with the output's sample format (two more words) ran on the console and held 90 s
