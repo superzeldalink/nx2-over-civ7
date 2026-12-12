@@ -861,3 +861,8 @@ kaiHEN's hbloader stood in for rtld, so they are as the system loader mapped the
 - The bridge (nx2-flow `mic.c`, `<folder>/mic`): the game's microphone calls answered from a ring the capture thread fills from
   audin while a stream is started; `mic_ring.c` (ring, rate and channel conversion) tested on the PC under ASan/UBSan.
 - Console, setup of 20:25: **humming works in Ocarina of Time** (the user's report, 2026-12-12 evening; logs not looked at).
+
+## Tears of the Kingdom and Welcome Tour, 2026-12-12 evening (console, the user)
+
+- **Tears of the Kingdom plays:** a shrine played through without problems, with the first-table rule alone (`heap-less`).
+- **Welcome Tour plays:** no problems so far, with its 1920×1080 patch.
