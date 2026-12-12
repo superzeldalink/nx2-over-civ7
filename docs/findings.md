@@ -690,6 +690,19 @@ kaiHEN's hbloader stood in for rtld, so they are as the system loader mapped the
 - **In the emulator** (hosted as on the console, Metroid Prime 4 with the three modules; `kept/mp4-host/c3-log.txt`):
   six modules linked with nothing missing, compat2 in the spare code pages, nnCompatThin's start read the settings and found
   the SDK 19.3.15, the SDK's start ran (a 3 GB heap), nnCompat reached the applet service, the system answered 2000 and 2020;
-  2030 got no handle (the emulator's object for it is an empty stand-in) and the code ended the program there. **That is where
-  the PC stops: what comes after (the GPU through nnCompat) only the console can show.**
+  2030 got no handle (the emulator's object for it is an empty stand-in) and the code ended the program there.
+- **Console, 2026-12-12 07:36** (the 01:00 setup): everything as in the emulator up to nnCompat's own request for appletOE,
+  which sm refused: 0x615, out of sessions. The console gives appletOE two sessions to a program, the host library's and the
+  SDK's were open (the emulator gives more). The loader now closes the SDK's own session at that request (it is never used:
+  every message on it goes to the host library's; its handle stays redirected, and closing it again is answered "done"), asks
+  sm again for up to half a second while the applet service hasn't yet seen it closed, and leaves the code's session its own
+  (not redirected). Only for a game with `compat`.
+- **Emulator after that** (`kept/mp4-host/c5-log.txt`, c6 with the final loader; the emulator given an
+  INxCompatApplicationFunctions whose 2030 hands back an event, `emu/lichii-nxcompat.patch`, local only): nnCompat
+  attached the event, waited for the message that the program has the screen (given by the loader as for every game),
+  asked 2010, the SDK's start went on (aoc:u, ectx:aw, pctl, time:u; pctl:s/a/r are not in Civ VII's list: refused on the
+  console as for OoT, which goes on), the heap was set (5858 MB), **nnMain ran**, the ROM and the save were mounted, and
+  `nv::InitializeGraphics` (nnCompat's) asked the INxCompatApplicationFunctions object command 2000 for a handle, the GPU's
+  as it looks. The emulator has none to give (a Switch 2 GPU service it doesn't have): **that is where the PC stops; the
+  console's applet service is the one to answer it.**
 - Not done: the trampolines (per-game patches the system would apply; whether Metroid Prime 4 has one is not known).

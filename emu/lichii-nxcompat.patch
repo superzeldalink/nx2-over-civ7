@@ -1,0 +1,66 @@
+diff --git a/src/core/hle/service/am/service/application_proxy_service.cpp b/src/core/hle/service/am/service/application_proxy_service.cpp
+index c81b15d..2cddff5 100644
+--- a/src/core/hle/service/am/service/application_proxy_service.cpp
++++ b/src/core/hle/service/am/service/application_proxy_service.cpp
+@@ -10,9 +10,26 @@
+ #include "core/hle/service/am/service/application_proxy_service.h"
+ #include "core/hle/service/am/window_system.h"
+ #include "core/hle/service/cmif_serialization.h"
++#include "core/hle/service/ipc_helpers.h"
+ 
+ namespace Service::AM {
+ 
++namespace {
++// nx2: the Switch 2's code for Switch games (nnCompat) opens this with command 2000
++// (IApplicationProxyServiceForNxCompat -> INxCompatApplicationFunctions) and attaches the event
++// its command 2030 hands back; everything else on it stays auto-stubbed (the "nx2:" name).
++class INxCompatApplicationFunctions final : public ServiceFramework<INxCompatApplicationFunctions> {
++public:
++    explicit INxCompatApplicationFunctions(Core::System& system_)
++        : ServiceFramework{system_, "nx2:INxCompatApplicationFunctions"} {
++        static const FunctionInfo functions[] = {
++            {2030, &INxCompatApplicationFunctions::StubReplyEvent, "Unknown2030 (an event)"},
++        };
++        RegisterHandlers(functions);
++    }
++};
++} // namespace
++
+ IApplicationProxyService::IApplicationProxyService(Core::System& system_,
+                                                    WindowSystem& window_system)
+     : ServiceFramework{system_, "appletOE"}, m_window_system{window_system} {
+@@ -20,7 +37,7 @@ IApplicationProxyService::IApplicationProxyService(Core::System& system_,
+         {0, D<&IApplicationProxyService::OpenApplicationProxy>, "OpenApplicationProxy"},
+         // Switch 2 SDKs open the proxy with command 10, same arguments.
+         {10, D<&IApplicationProxyService::OpenApplicationProxy>, "OpenApplicationProxy (Switch 2)"},
+-        {2000, &IApplicationProxyService::StubReplyInterface, "Unknown2000"},
++        {2000, &IApplicationProxyService::OpenNxCompatApplicationFunctions, "OpenNxCompatApplicationFunctions"},
+     };
+     RegisterHandlers(functions);
+ }
+@@ -42,6 +59,13 @@ Result IApplicationProxyService::OpenApplicationProxy(
+     }
+ }
+ 
++void IApplicationProxyService::OpenNxCompatApplicationFunctions(HLERequestContext& ctx) {
++    LOG_WARNING(Service_AM, "(nx2) OpenNxCompatApplicationFunctions");
++    IPC::ResponseBuilder rb{ctx, 2, 0, 1};
++    rb.Push(ResultSuccess);
++    rb.PushIpcInterface<INxCompatApplicationFunctions>(ctx, system);
++}
++
+ std::shared_ptr<Applet> IApplicationProxyService::GetAppletFromProcessId(ProcessId process_id) {
+     return m_window_system.GetByAppletResourceUserId(process_id.pid);
+ }
+diff --git a/src/core/hle/service/am/service/application_proxy_service.h b/src/core/hle/service/am/service/application_proxy_service.h
+index 6585beb..ee96fb5 100644
+--- a/src/core/hle/service/am/service/application_proxy_service.h
++++ b/src/core/hle/service/am/service/application_proxy_service.h
+@@ -27,6 +27,7 @@ private:
+ 
+ private:
+     std::shared_ptr<Applet> GetAppletFromProcessId(ProcessId pid);
++    void OpenNxCompatApplicationFunctions(HLERequestContext& ctx);
+ 
+     WindowSystem& m_window_system;
+ };
