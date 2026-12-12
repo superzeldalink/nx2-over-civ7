@@ -860,3 +860,4 @@ kaiHEN's hbloader stood in for rtld, so they are as the system loader mapped the
   Start 2, Stop 1, Close 0 (+0x110). The second stream is opened on `GetTrueRawAudioInputDevice`'s name, "TrueRawAudioIn".
 - The bridge (nx2-flow `mic.c`, `<folder>/mic`): the game's microphone calls answered from a ring the capture thread fills from
   audin while a stream is started; `mic_ring.c` (ring, rate and channel conversion) tested on the PC under ASan/UBSan.
+- Console, setup of 20:25: **humming works in Ocarina of Time** (the user's report, 2026-12-12 evening; logs not looked at).
