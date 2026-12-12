@@ -5,7 +5,7 @@
 # the scene and 60 s later, and "moving" or "stuck". The emulator is left running (stop it with emustop.sh).
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd); TOP=$(cd "$HERE/../.." && pwd)
-E=${NX2_EMU:-../eglantine}; OUT=$(mkdir -p "$1" && cd "$1" && pwd); MOD=$2; shift 2
+E=${NX2_EMU:-$(cd "$(dirname "$0")/../../.." && pwd)/eglantine}; OUT=$(mkdir -p "$1" && cd "$1" && pwd); MOD=$2; shift 2
 GAME="$TOP/games/The Legend of Zelda Ocarina of Time [0400486024DEC000][v131072].nup"
 LD=$E/run/user/load/0400486024DEC000
 # (the emulator of a run before is stopped first: files it still has open can't be taken away)

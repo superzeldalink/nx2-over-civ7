@@ -11,7 +11,7 @@
 # Driven as emudrive.sh does (A pressed, screenshots, heaps); <out> gets the driver's files and the loader's folder after.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd); TOP=$(cd "$HERE/../.." && pwd)
-E=${NX2_EMU:-../eglantine}
+E=${NX2_EMU:-$(cd "$(dirname "$0")/../../.." && pwd)/eglantine}
 OUT=$(mkdir -p "$1" && cd "$1" && pwd); FOLDER=$(readlink -f "$2"); NUP=$(readlink -f "$3"); POOL=$4; ROUNDS=$5; MOST=$6; shift 6
 ID=$(basename "$FOLDER"); NAME=$(basename "$NUP")
 SD="$E/run/user/sdmc"

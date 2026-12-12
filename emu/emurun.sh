@@ -7,7 +7,7 @@
 # through the socket file $S/dbg.sock (sockrelay.py); emumem.py and emucall.py take "unix:$S/dbg.sock".
 # The emulator's output: $E/run/run.log. NAME=value: more of the emulator's switches for this run (EDEN_NX2_...).
 set -eu
-E=${NX2_EMU:-../eglantine}; S=${NX2_EMU_SOCK:-/var/tmp/nx2-emu}
+E=${NX2_EMU:-$(cd "$(dirname "$0")/../../.." && pwd)/eglantine}; S=${NX2_EMU_SOCK:-/var/tmp/nx2-emu}
 HERE=$(cd "$(dirname "$0")" && pwd)
 MODE=$1; SECONDS_MOST=$2; GAME=$(readlink -f "$3"); shift 3
 mkdir -p "$S" "$E/run"; chmod 700 "$S"; rm -f "$S/dbg.sock"

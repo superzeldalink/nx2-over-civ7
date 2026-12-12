@@ -5,7 +5,7 @@
 # Ends after <rounds>, or when the emulator is gone.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd); TOP=$(cd "$HERE/../.." && pwd); R=$TOP/nx2-flow/loader/runtime
-E=${NX2_EMU:-../eglantine}; S=unix:${NX2_EMU_SOCK:-/var/tmp/nx2-emu}/dbg.sock
+E=${NX2_EMU:-$(cd "$(dirname "$0")/../../.." && pwd)/eglantine}; S=unix:${NX2_EMU_SOCK:-/var/tmp/nx2-emu}/dbg.sock
 OUT=$1; ROUNDS=$2; TITLE=$3; BUTTON=${4:-A}
 mkdir -p "$OUT"
 gcc -O1 -g -w -DNX2_LOADER -I"$HERE/stubs" -I"$HERE" -I"$R" -DHEAPS_C="\"$R/heaps.c\"" -o "$OUT/memtest" "$HERE/memtest.c" "$R/fit.c" "$R/allocs.c" || exit 1

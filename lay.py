@@ -1,7 +1,7 @@
 """lay.py <log> <heaps.txt> <table .byml> <module order .json>: the run's measured heaps, and the table's for those not measured,
 over the log's map of written memory (4 MB cells)."""
-import sys, re, json
-sys.path.insert(0, '.')
+import os, sys, re, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import heapdef
 log, heaps, table, order = sys.argv[1:5]
 MB = 1 << 20
