@@ -36,8 +36,11 @@ every game started with nx2-flow's game loader.
 | Nintendo Switch 2 Welcome Tour | `040057c02159a000` | **Plays**, no problems so far. | a patch that draws at 1920×1080 |
 | Metroid Prime 4: Beyond | `010019a01e2f2000` | **Plays, as the Switch 1 version.** The NUP tried holds only the Switch 1 program. It runs through the console's own Switch 1 support code (`compat`), after 2 to 3 minutes of black screen at the start. | `compat`, `nowait` |
 
-**Doesn't work:** GameShare, in any game. Civ VII may not use the console's streaming service, and no file on the card can
-change that.
+**Doesn't work, in any game:**
+- **GameShare.** Civ VII may not use the console's streaming service, and no file on the card can change that.
+- **HDR.** The console turns HDR on only for real Switch 2 programs, and here it sees Civ VII, a Switch 1 game. Games ask the
+  console whether HDR is on and are told no (Welcome Tour's HDR demo asks you to switch to handheld). Nothing the loader or
+  kaiHEN can change decides it. 120 Hz does work (Welcome Tour runs at 119 fps in handheld).
 
 The switch files are explained in nx2-flow's [Files in a game's folder](https://github.com/superzeldalink/nx2-flow/blob/nx2-over-civ7/docs/wiki/Game-folder-files.md).
 
