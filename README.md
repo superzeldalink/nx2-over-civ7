@@ -33,7 +33,7 @@ every game started with nx2-flow's game loader.
 | Donkey Kong Bananza | `040074a01bf12000` | **Plays** into the second stage. Starting GameShare closes the game. Smaller textures (`texhalf`) looked bad, so it runs with full-size ones. | memory table, `nowait`, `nowatch` |
 | Hollow Knight: Silksong | `040013c00e930000` | **Plays**, with sound. No memory table needed. | two small sound and movie-clock patches made by `prepare.py` |
 | The Legend of Zelda: Tears of the Kingdom – Switch 2 Edition | `0400f2c0115b6001` | **Plays.** A shrine played through without problems. | the first-table rule (`heap-less`) |
-| Nintendo Switch 2 Welcome Tour | `040057c02159a000` | **Plays**, no problems so far. | a patch that draws at 1920×1080 |
+| Nintendo Switch 2 Welcome Tour | `040057c02159a000` | **Plays**, no problems so far. The noise-level demo works with the console's microphone (nx2-flow `civ7-2026-12-13`). | a patch that draws at 1920×1080, `mic` |
 | Metroid Prime 4: Beyond | `010019a01e2f2000` | **Plays, as the Switch 1 version.** The NUP tried holds only the Switch 1 program. It runs through the console's own Switch 1 support code (`compat`), after 2 to 3 minutes of black screen at the start. | `compat`, `nowait` |
 
 **Doesn't work, in any game:**
