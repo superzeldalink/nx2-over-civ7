@@ -74,6 +74,15 @@ int main(void) {
     text[n] = 0;
     fputs(text, stdout);
     CHECK("the file: the largest first, with its heap and who asked", strstr(text, "\n262144000\t2\t1\t8\t262144000\t131072000\t50000000\t") && strstr(text, "\tPool\tmain+123456\n") && strstr(text, "\n2097152\t1\t0\t-4096\t"));
+    Nx2FitMiss miss;
+    CHECK("a class that succeeded as well as failing is not a shortage", !nx2_allocs_miss(&miss));
+    nkinds = 0;
+    nx2_allocs_noted((u64)&heap_a, 450u << 20, 4096, 0, 415u << 20, 0x123456, 0);
+    CHECK("an unfilled request retains the heap identity and contiguous room",
+          nx2_allocs_miss(&miss) && miss.size == (450u << 20) && miss.most == (415u << 20) &&
+          miss.heap == (u64)&heap_a && !strcmp(miss.name, "Pool") && miss.failed == 1);
+    nx2_allocs_noted((u64)&heap_a, 450u << 20, 4096, 0x40000000, 455u << 20, 0x123456, 0);
+    CHECK("a successful retry clears the shortage", !nx2_allocs_miss(&miss));
     printf(bad ? "%d WRONG\n" : "ALL AS EXPECTED\n", bad);
     return bad != 0;
 }

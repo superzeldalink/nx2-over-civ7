@@ -4,6 +4,8 @@
 #include <stdlib.h>
 #include <string.h>
 u64 nx2_game_title_id = 0x0400486024dec000ull;
+char nx2_game_display_version[16];
+u32 nx2_game_cfg_mb;
 u32 nx2_told_mb = 7654, nx2_told_from = 3, nx2_game_apart_mb = 2802;
 const char *nx2_file(const char *name) {
     static char b[8][400];

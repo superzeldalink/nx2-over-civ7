@@ -117,7 +117,8 @@ def main():
             nups[g.title] = g
         except Exception as e:  # (a file that isn't one: not this test's to say)
             print('     (%s: %s)' % (os.path.basename(p), e))
-    for title, told_last, less, want_told in ((TOTK, 7502, 1076, 6130), (OOT, 8992, 2802, None)):
+    # The staged Tears table was made with 6192 MiB returned to the kernel and 64 MiB of slack.
+    for title, told_last, less, want_told in ((TOTK, 7502, 1076, 6128), (OOT, 8992, 2802, None)):
         g = nups.get(title)
         if not g:
             check('%s: its NUP is in games/' % title, False)
@@ -136,7 +137,7 @@ def main():
         check('%s: a run with the game\'s own table keeps it for the rule' % title, t.get('table-own.byml') == original and t.get('table-own.txt', b'').startswith(b'table ' + base.encode()))
         said = run(fittest, f, 'start', mods)
         check('%s: nothing is made before a start has measured (no figures yet)' % title, sorted(tree(f)) == ['table-own.byml', 'table-own.txt'], said[-300:])
-        open(os.path.join(f, 'told-last'), 'wb').write(b'mb=%d\nfrom=automatic\ngiven=6194\n' % told_last)
+        open(os.path.join(f, 'told-last'), 'wb').write(b'mb=%d\nfrom=automatic\ngiven=6192\n' % told_last)
         open(os.path.join(f, 'heap-first'), 'wb').write(b'%d' % less)
         for stop, why in (('noauto', b''), ('told', b'7000'), ('nofit', b'')):
             open(os.path.join(f, stop), 'wb').write(why)

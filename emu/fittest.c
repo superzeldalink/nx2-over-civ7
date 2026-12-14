@@ -7,6 +7,7 @@
 //   fittest trial <mods folder> <seconds> [died] [blind]                               a start (the first table by rule, if its figures are there), then so long a run
 //   fittest run <mods folder> <heaps.txt> [died] [upto N]                               a start, then a run measured as heaps.txt says: each look told,
 //                                                                                       the table for the next start made if it ran short, the end if it died
+//   fittest balance <mods folder> <heaps.txt> <name> <bytes> <largest> <failed> [cancel]   replay an unresolved allocation at two observations
 // (gcc -O1 -g -Wall -Istubs -o fittest fittest.c <loader>/runtime/fit.c)
 #include <switch.h>
 
@@ -15,7 +16,7 @@
 int nx2_where(u64 host, const char **module, u64 *offset) { (void)host, (void)module, (void)offset; return 0; }
 void nx2_heaps_said(const char *when) { (void)when; }
 
-enum { MOST = 400 };
+enum { MOST = 7936 };
 static Nx2FitHeap m[MOST];
 static char names[MOST][64];
 static u32 n, looks, torn, seconds, told, apart;
@@ -34,7 +35,7 @@ static void measured(const char *path) {
             unsigned long long a = 0;
             unsigned b = 0, d = 0, e = 0;
             if (sscanf(line, "looks %u torn %u seconds %u", &b, &d, &e) == 3) looks = b, torn = d, seconds = e;
-            else if (sscanf(line, "game %llx told %u", &a, &b) == 2) told = b;
+            else if (sscanf(line, "game %llx told %u", &a, &b) == 2) told = b, nx2_game_title_id = a;
             else if (sscanf(line, "short %llu", &a) == 1) mapped = a;
             else if (sscanf(line, "apart %u", &b) == 1) apart = b;
             continue;
@@ -73,6 +74,9 @@ static u8 *unpacked(u8 *d, u64 *size) {
     return out;
 }
 int main(int argc, char **argv) {
+    if (getenv("NX2_TEST_TITLE")) nx2_game_title_id = strtoull(getenv("NX2_TEST_TITLE"), NULL, 16);
+    if (getenv("NX2_TEST_VERSION")) snprintf(nx2_game_display_version, sizeof nx2_game_display_version, "%s", getenv("NX2_TEST_VERSION"));
+    if (getenv("NX2_TEST_MEMORY")) nx2_game_cfg_mb = (u32)atoi(getenv("NX2_TEST_MEMORY"));
     if (argc >= 6 && !strcmp(argv[1], "table")) {
         u64 size = 0;
         u8 *t = whole(argv[2], &size);
@@ -95,7 +99,8 @@ int main(int argc, char **argv) {
         nx2_fit_start(argv[2], 0);
         return 0;
     }
-    if (argc >= 4 && !strcmp(argv[1], "run")) {
+    const int balance = argc >= 8 && !strcmp(argv[1], "balance");
+    if (argc >= 4 && (!strcmp(argv[1], "run") || balance)) {
         int died = 0;
         u32 upto = 0;
         for (int k = 4; k < argc; k++) {
@@ -128,6 +133,16 @@ int main(int argc, char **argv) {
         nx2_fit_table_is(t, size, keep, raw_size, loose, name);
         printf("(the run: told %u from %u; the table %s, %llu bytes)\n", nx2_told_mb, nx2_told_from, loose ? "of the mods folder" : "the game's own", (unsigned long long)raw_size);
         measured(argv[3]);
+        if (balance) {
+            Nx2FitMiss miss = {0, strtoull(argv[5], NULL, 10), strtoull(argv[6], NULL, 10), (u32)atoi(argv[7]), {0}};
+            snprintf(miss.name, sizeof miss.name, "%s", argv[4]);
+            for (u32 i = 0; i < n; i++) if (!strcmp(m[i].name, miss.name)) miss.heap = m[i].at;
+            if (mapped || torn || looks < 10) return 0;
+            nx2_fit_balance(m, n, &miss, looks - 10, seconds);
+            nx2_fit_balance(m, n, &miss, looks, seconds);
+            if (argc > 8 && !strcmp(argv[8], "cancel")) nx2_fit_cancel_balance();
+            return 0;
+        }
         if (upto && upto < looks) looks = upto;
         for (u32 k = 1; k <= looks; k++) {
             nx2_fit_looked(k);

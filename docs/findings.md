@@ -866,3 +866,54 @@ kaiHEN's hbloader stood in for rtld, so they are as the system loader mapped the
 
 - **Tears of the Kingdom plays:** a shrine played through without problems, with the first-table rule alone (`heap-less`).
 - **Welcome Tour plays:** no problems so far, with its 1920×1080 patch.
+
+## HDR and refresh rate on the console (2026-12-14)
+
+The tester confirmed a visible HDR difference in Ocarina of Time and Tears of the Kingdom
+and reported seeing 120 Hz with HDR enabled. The available Zelda logs predate that confirmation.
+Welcome Tour's log records the loader requesting HDR, the SDK subsequently reporting HDR active
+(format 1, 450 nits), and a separate call from the game to `SetDisplay120HzRefreshRateCapability`.
+Welcome Tour had already reached 119 fps in earlier handheld tests. The HDR code reads the
+supported refresh rates and requests HDR only. The log does not establish the active refresh
+rate at the time of the HDR transition.
+
+## Automatic heap redistribution over Civ VII (2026-12-14)
+
+The loader can now handle a failed allocation within a heap even when no OS mapping was refused.
+The process limit stays at 6869 MiB on the recorded hardware. This is a next-launch change to
+the heap table, with the loader's existing trial and recovery checks. It does not move live game
+objects or change the game's texture files.
+
+* With `allocs` enabled, the loader looks for one unresolved large allocation class. For fixed
+  sibling leaf heaps it checks name, parent, live size, observations, free-block size and
+  untouched pages. It requires repeated failures, keeps half the donor's spare space and its
+  normal growth margin, and caps the transfer at a quarter of either heap. The first qualifying
+  donor with the most spare space supplies the entire transfer. The existing mapping fitter
+  takes priority. Trials use `fit-next.txt`, `fit-before.zs` and `fit-state.txt`.
+* Bananza's SubScene sits inside a variable-size scene. The 1770 MiB table from h-5 and h-6
+  failed a 450 MiB request with about 415 MiB contiguous. The special rule checks that exact
+  table, the surrounding scene size and five donor watermarks. Its 120 MiB increase comes
+  from 70 MiB of measured cuts and 50 MiB of existing scene space. Both archived runs
+  reproduced the h-8 table byte for byte. The 40 MiB requests that later succeeded in the
+  current 2060 MiB setup should leave it alone.
+* On a clean Bananza 3.2.0 folder, a separate starting profile uses the original table
+  fingerprint `8530a053453d4548`, the previous automatic budget and the two observed amounts
+  returned to the kernel (6190 or 6192 MiB). The second launch tries the p-8 layout
+  (`9b6c8a0867714b14`, unpacked), with 6168 MiB reported and 2060 MiB for SubScene.
+  It skips an existing table, manual memory settings, `noauto`, `nofit` and disabled mods.
+  This is a profile based on earlier measurements. The loader does not infer arbitrary
+  nested heap layouts.
+
+**Verification.** The PC harness ran with AddressSanitizer and UndefinedBehaviorSanitizer.
+`rowtest.c` passed, including retry detection. `balancetest.py` passed 15 synthetic checks,
+two archived Bananza replays and nine starting-profile checks. `statetest.py` passed with
+synthetic top-level measurements for the step-1 table, including two successive fits and
+rollback. The Tears of the Kingdom fixture in `owntest.py` now uses the staged budget of
+6192 MiB and matches the staged table. Its unrelated Silksong comparison still fails as it
+did before this work. The loader generates a 17-byte audio patch and the PC setup has 35 bytes.
+
+**Hosted emulator.** At 6194 MiB free, the clean Bananza measurement reported 6128 MiB,
+then the next launch used the 6168 MiB profile and reached presentation call 32. The
+resulting table matched p-8 exactly. Tears with the staged settings reached presentation
+call 128. These were short startup runs without input. Gameplay and console validation of
+the new loader remain open.
