@@ -243,6 +243,29 @@ RECIPES = {
     # Hollow Knight: Silksong: the sound patch with the output's sample format (two more words) ran on the console and held 90 s
     # (log: "the changes of exefs_patches have held (90 s): they stay"); the user: "silksong okay now, audio okay" (2026-12-10 evening).
     '040013c00e930000': dict(proven=True),
+    '0400380020056000': dict(   # Splatoon Raiders
+        build='663C2E087A083F05307F229DFC4042D5BCC906B6',
+        # 2026-12-15 (console): the tutorial beach's ground was drawn wrong (patches of ink colours; flat yellow with smaller
+        # textures) with the process at 0-2 MB free. The game keeps every resource file in an address region of its own
+        # (main+31cb780), the texture used in place, and paints into ink maps of 8 texels a unit: seven textures of 6400 by
+        # 6400 for the beach, 880 MB, in a heap of 915 MB of their own (main+2b39940). Short of memory it never made them and
+        # went on without. With them the beach holds 7513 MB (the emulator, the loader hosted with memory to spare), 644 MB
+        # more than the process has over Civ VII. Where they come from:
+        # - texhalf "512 release two=512": textures of both sides 512 and more lose their two largest levels, and the pages
+        #   the cut file no longer uses go back to the process (544 MB for each 1000 files cut). Without release nothing is
+        #   saved here: the file's region stays as large as it was.
+        # - lend: the loader's idle spare pages take the game's regions of 6 MB and more (177 MB: its two shader archives
+        #   and the graphics library's resources, which stay for the whole run).
+        # - the table: the actors' heap 192 MB smaller (56 MB of ActorInstanceHeap free on the beach), MountRomCache 40 MB
+        #   smaller (never written in any run); told of 128 MB less besides (what ModuleSystem never wrote in any run).
+        #   Sound can't give: its heap is 325 MB after its start (a pool of 300 MB is a number in the code) and a module
+        #   larger than its table entry ends the game at its start (main+3e06b70).
+        # The emulator with the console's memory: the beach with its ink maps, 50 to 53 MB free, no mapping refused.
+        # 2026-12-16 (console): the ground is right and the game plays (the tester). Not measured: any later scene.
+        # nofit: the loader's own fitting would take a table back after three short starts, and this one is fitted by hand.
+        table=dict(told=8632, sizes={'Actor': 402432, 'ActorInstanceHeap': 387072, 'MountRomCache': 8192}),
+        proven=True,
+        files={'texhalf': b'512 release two=512\n', 'lend': b'', 'nofit': b''}),
 }
 
 

@@ -87,8 +87,15 @@ def model_ok(t):
     return sum(sizes) == t['size']
 
 
-def smaller(d, min_side):
-    """the file with each plain texture of both sides >= min_side made a level smaller; None when nothing is changed.
+def baked_light(d, brtd, o):
+    """a scene's baked light (RBake_...): left whole, as texhalf.c leaves it"""
+    at = u64(d, o + 0x60)
+    return at < brtd and brtd - at >= 8 and u16(d, at) >= 6 and d[at + 2:at + 8] == b'RBake_'
+
+
+def smaller(d, min_side, two=0):
+    """the file with each plain texture of both sides >= min_side made a level smaller (two levels: both sides >= two, when
+    two is given); None when nothing is changed.
     Returns (bytes, [(name, w, h, old size, new size)], reason when None)"""
     count, brtd, texs = parse(d)
     rlt, fsize = u32(d, 0x18), u32(d, 0x1c)
@@ -108,16 +115,17 @@ def smaller(d, min_side):
     done = []
     for t in order:
         chain = d[t['offs'][0]:t['offs'][0] + t['size']]
-        cut = plain(t) and t['w'] >= min_side and t['h'] >= min_side
+        cut = plain(t) and t['w'] >= min_side and t['h'] >= min_side and not baked_light(d, brtd, t['at'])
         pos = len(data)
         pos = align(data0 + pos, max(1, t['alignment'])) - data0
         data += b'\0' * (pos - len(data))
         o = t['at']
         if cut:
-            first = levels(t['fmt'], t['w'], t['h'], 1, t['bhl'])[0]
+            n = 2 if two and t['mips'] >= 3 and t['w'] >= two and t['h'] >= two else 1   # (the levels it loses)
+            first = sum(levels(t['fmt'], t['w'], t['h'], n, t['bhl']))
             chain = chain[first:]
-            w, h, mips = max(1, t['w'] >> 1), max(1, t['h'] >> 1), t['mips'] - 1
-            bhl = level_bhl(t['fmt'], t['h'], 1, t['bhl'])
+            w, h, mips = max(1, t['w'] >> n), max(1, t['h'] >> n), t['mips'] - n
+            bhl = level_bhl(t['fmt'], t['h'], n, t['bhl'])
             sizes = levels(t['fmt'], w, h, mips, bhl)
             assert sum(sizes) == len(chain), 'the smaller chain is not what the model says'
             struct.pack_into('<H', out, o + 0x16, mips)

@@ -34,6 +34,7 @@ every game started with nx2-flow's game loader.
 | Hollow Knight: Silksong | `040013c00e930000` | **Plays**, with sound. No memory table needed. | two small sound and movie-clock patches made by `prepare.py` |
 | The Legend of Zelda: Tears of the Kingdom – Switch 2 Edition | `0400f2c0115b6001` | **Plays.** HDR confirmed by the tester. A shrine played through without problems. | the first-table rule (`heap-less`) |
 | Nintendo Switch 2 Welcome Tour | `040057c02159a000` | **Plays.** HDR confirmed by the tester. The noise-level demo works with the console's microphone (nx2-flow `civ7-2026-12-13`). | a patch that draws at 1920×1080, `mic` |
+| Splatoon Raiders | `0400380020056000` | **Plays** with the game loader of nx2-flow `civ7-2026-12-16` or later; the tester reports the ground drawn right and the game playing well. Textures of 512 pixels and more are shown at a quarter of their side. Memory was measured on the opening scenes only. | memory table, `texhalf` (`512 release two=512`), `lend`, `nofit` |
 | Metroid Prime 4: Beyond | `010019a01e2f2000` | **Plays, as the Switch 1 version.** The NUP tried holds only the Switch 1 program. It runs through the console's own Switch 1 support code (`compat`), after 2 to 3 minutes of black screen at the start. | `compat`, `nowait` |
 
 ### Display and memory
@@ -53,6 +54,13 @@ as the game loads them. Keep your original NUP. You do not need a separate textu
 The `nofit` and `noheaps` markers keep the table fixed and skip background profiling.
 If you copy over an older setup, remove its `allocs` marker from the game folder on the card.
 To collect a new memory trace, remove `noheaps` and add an empty `allocs` file.
+
+Splatoon Raiders also uses a fixed profile (8632 MiB). Its beach needs about 640 MiB more than the
+process has over Civ VII, and without them the game skipped its ink maps and drew the ground wrong.
+The room comes from three places: textures lose two levels and the loader returns the freed part of
+each texture file to the process (`texhalf` with `release` and `two=512`), the loader lends the game
+its own idle memory (`lend`, 177 MiB), and the actor heap is smaller. Use the original NUP.
+Setting **Texture reduction** to **Off** for this game takes the first of these away and it runs out of memory.
 
 **GameShare** remains unavailable over Civ VII. Starting local GameShare can close Bananza.
 

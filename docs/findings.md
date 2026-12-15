@@ -968,3 +968,49 @@ the pool can't give. In the emulator with the console's memory the game takes th
 hatched and the game went on.
 
 **Not proven:** a long session at this figure.
+
+## Splatoon Raiders: the ground drawn wrong, and the memory it took to draw it right (2026-12-15 and 16, console and emulator)
+
+**What happened.** On the tutorial beach the ground in front of the player showed patches of ink colours for a moment
+(texture reduction off), or was flat yellow all over (texture reduction on). Rocks, water, sky and characters were right.
+The process had 0 to 2 MB free, and 15 or 16 mappings for texture files had been refused in the scene before.
+
+**What it was: the ink maps were never made.** The game paints into maps of 8 texels to a unit of ground (`lsl #3` in
+main+2b236a0 and in the code that makes them). For the first scene that is 1600 by 1600; for the beach seven textures of
+6400 by 6400, 880 MB, in a heap of 915 MB of their own (main+2b39940, which goes on with another heap when its own can't be
+made). In every run with the ground wrong, that set was never made and no request for its heap reached the kernel. In the
+first run with memory to spare in the first scene the set was made, and the game then ran out loading the beach and ended
+with a fault. Stock, in the emulator with all its memory, the same place is drawn right. Not proven: what the ground's
+shader read in place of the ink maps.
+
+**How much the beach needs.** With the loader hosted in the emulator and 8848 MB for the process: 7513 MB in use on the
+beach, steady. Over Civ VII the process has 6869 MB: 644 MB short.
+
+**Where the memory is.**
+- The game keeps every resource file in an address region of its own (main+31cb780: one mapping a file, about 3080 of
+  them, 3283 MB) and uses a texture file in place: the graphics pool is made over the file, by the size its BRTD block
+  says (main+10b2980). So a texture made smaller in the file (`texhalf`) saved nothing here: the region stayed as it was.
+  With `release` the loader hands the pages the cut file no longer uses back to the kernel (UnmapPhysicalMemory of a part
+  of a mapping; the game frees the region whole later, and the kernel takes the hole). 436 MB for each 1000 files cut by
+  one level, 544 MB by two (`two=512`). It works on a console.
+- The baked light (`RBake_...`, 300 files, some 8008 by 7992) is left whole. Whether the game draws right with it smaller
+  was not tried by itself.
+- The loader's spare pages: 300 of its 413 MB idle while the game runs. With `lend` the game's requests for an address
+  region of 6 MB and more are answered from them: 177 MB, taken by two shader archives and the graphics library's
+  resources, which stay for the whole run. The graphics driver takes these pages for memory pools on a console.
+- The table: ActorInstanceHeap 192 MB smaller (56 MB free on the beach after it), MountRomCache 40 MB smaller (never
+  written in any run), and the figure told 128 MB lower besides (the end of the root heap, which no run wrote).
+- A module's heap larger after its start than its entry in the table ends the game at its start (main+3e06b70: the entry
+  less the heap's size, negative). Sound is 325 MB after its start whatever the table says (a pool of 300 MB is a number
+  in the code), so the table can't take from Sound.
+- Nearly 1.8 GB of the heap is never written by the scene, but it is pools taken whole at the start. A retail console's
+  kernel gives no way to leave them unbacked.
+
+**The setting now** (`prepare.py`'s recipe): told of 8632 MB; Actor 393 MB, ActorInstanceHeap 378 MB, MountRomCache 8 MB;
+`texhalf` with `512 release two=512`; `lend`; `nofit` (the loader's own fitting had taken the table before this one back
+after three short starts). In the emulator with the console's memory: the beach with its ink maps, 50 to 53 MB free, no
+mapping refused. On the console (2026-12-16): the ground is right and the game plays, by the tester's word; no log of that
+run was read.
+
+**Not proven:** any scene after the opening ones; a long session. The margin is small, and the actor heap has 56 MB left
+on a quiet beach.
