@@ -163,7 +163,20 @@ int main(int argc, char **argv) {
         rewind(f);
         if (!img || fread(img, 1, size, f) != size) return 1;
         fclose(f);
-        nx2_own_patches("main", img, size, strtoull(argv[3], NULL, 16), argv[4]);
+        const u64 text = strtoull(argv[3], NULL, 16);
+        nx2_own_patches("main", img, size, text, argv[4]);
+        if (argc == 6) {
+            nx2_fit_start(argv[5], 0);
+            char path[600];
+            snprintf(path, sizeof path, "%s/System/HeapSize/Product.Nin_Ounce_NVN2.HeapDef.byml.zs", argv[5]);
+            u64 n = 0;
+            u8 *table = whole(path, &n);
+            if (table) {
+                table = unpacked(table, &n);
+                nx2_measured_table(table, n, img, text);
+            }
+            printf("measured oot=%d totk=%d\n", nx2_auto_oot, nx2_auto_totk);
+        }
         free(img);
         printf("folder %s\n", nx2_patch_folder());
         return 0;
@@ -181,6 +194,11 @@ int main(int argc, char **argv) {
         const u32 run = (u32)atoi(argv[3]);
         nx2_fit_start(argv[2], 0);
         for (u32 k = 0; k <= run; k++) blind ? nx2_fit_ran(k) : nx2_fit_looked(k);
+        for (int k = 4; k < argc; k++) {
+            if (!strcmp(argv[k], "gameshare")) nx2_fit_gameshare(0x2a2, 1000000);
+            if (!strcmp(argv[k], "stale")) nx2_fit_gameshare(0x2a2, 2000000001ull);
+            if (!strcmp(argv[k], "other")) nx2_fit_gameshare(0x2a3, 1000000);
+        }
         if (died) nx2_fit_died(blind ? 0 : run, 0);
         return 0;
     }

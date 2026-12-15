@@ -151,9 +151,15 @@ def first_table(folder, base, original, mode):
     def call(*args):
         subprocess.run([PROG, *args], env=env, check=True, stdout=subprocess.PIPE)
     call('tableis', original, NAME)
-    call('trial', mods, '5', 'died')
+    call('trial', mods, '5', 'died', mode)
+    if mode == 'gameshare':
+        for _ in range(4):
+            assert not (folder/'fit-died').exists()
+            call('trial', mods, '90', 'died', mode)
+            assert 'status trying' in (folder/'fit-state.txt').read_text()
+        call('trial', mods, '5', 'died')
     p = mods/'System/HeapSize'/NAME
-    if mode in ('console', 'emulator'):
+    if mode in ('console', 'emulator', 'gameshare', 'other', 'stale'):
         assert p.read_bytes() == (base/'p-8/folder/mods/System/HeapSize'/NAME).read_bytes()
         assert (folder/'told').read_bytes() == b'6168'
         call('start', mods)
@@ -171,7 +177,7 @@ with tempfile.TemporaryDirectory() as tmp:
             replay(Path(tmp)/tag, Path(sys.argv[2]), tag)
             print(tag, 'matched h-8 and restored the original table after simulated early exit')
     if len(sys.argv) > 3:
-        cases = 'console emulator native low noauto version title manual different'.split()
+        cases = 'console emulator gameshare other stale native low noauto version title manual different'.split()
         for mode in cases:
             first_table(Path(tmp)/('start-' + mode), Path(sys.argv[2]), Path(sys.argv[3]), mode)
         print(len(cases), 'starting profile checks passed')

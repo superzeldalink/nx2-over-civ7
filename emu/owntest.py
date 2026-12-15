@@ -126,6 +126,43 @@ def main():
         name = 'romfs/System/HeapSize/Product.Nin_Ounce_NVN2.HeapDef.byml.zs'
         dicts = zs.dictionaries(g.read('romfs/Pack/ZsDic.pack.zs')) if 'romfs/Pack/ZsDic.pack.zs' in g.paths else {}
         original = zs.unpack(g.read(name), dicts)
+        if title == OOT:
+            recipe = prepare.RECIPES[OOT]
+            flags = recipe['files']
+            check('OoT fixed profile skips heap sampling and allocation tracing',
+                  recipe.get('proven') and 'trial' not in recipe and 'allocs' not in flags
+                  and {'noheaps', 'nofit', 'nowait', 'texhalf', 'mic'} <= flags.keys())
+        # Exercise the loader's exact-build profile, including manual opt-outs.
+        info = json.load(open(os.path.join(cache, title, 'main.json')))
+        image = os.path.join(cache, title, 'main.img')
+        for case in ('console', 'emulator', 'version', 'build', 'manual', 'noauto', 'nofit', 'low'):
+            f = fresh(work, 'profile-' + title + '-' + case)
+            mods = os.path.join(f, 'mods')
+            os.makedirs(mods)
+            given = {'console': 6190, 'low': 6000}.get(case, 6192)
+            version = '1.1.1' if title == OOT else '1.4.3'
+            env = dict(os.environ, NX2_FOLDER=f, NX2_TEST_TITLE=title,
+                       NX2_TEST_VERSION='0' if case == 'version' else version,
+                       NX2_TEST_MEMORY='6100' if case == 'manual' else '0')
+            if case in ('noauto', 'nofit'): open(os.path.join(f, case), 'wb').close()
+            open(os.path.join(f, 'own.byml'), 'wb').write(original)
+            run(fittest, f, 'tableis', os.path.join(f, 'own.byml'), os.path.basename(name))
+            open(os.path.join(f, 'told-last'), 'wb').write(b'mb=%d\nfrom=automatic\ngiven=%d\n' % (told_last, given))
+            result = subprocess.check_output([fittest, 'own', image, '%x' % info['text'],
+                                              '0' if case == 'build' else info['build'], mods], env=env)
+            t = tree(f)
+            rel = 'mods/System/HeapSize/' + os.path.basename(name)
+            if case not in ('console', 'emulator'):
+                good = (b'measured oot=0 totk=0' in result and rel not in t and 'told' not in t
+                        and not any(p.endswith('.ips') for p in t))
+            elif title == OOT:
+                expected = heapdef.packed(heapdef.with_sizes(original, recipe['table']['sizes']))
+                good = (t.get(rel) == expected and t.get('told') == b'6962' and b'measured oot=1 totk=0' in result
+                        and recipe['table']['told'] == 6962)
+            else:
+                good = (t.get(rel) == tree(os.path.join(sd, title)).get(rel) and t.get('told') == b'6128'
+                        and b'measured oot=0 totk=1' in result)
+            check('%s: measured profile %s' % (title, case), good)
         f = fresh(work, 'table-' + title)
         mods = os.path.join(f, 'mods')
         os.makedirs(mods)

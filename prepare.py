@@ -111,29 +111,12 @@ RECIPES = {
                (0x344D78, movz(3, 12288), movz(3, 3072), 'a texture of 12288 by 12288 (288 MB, all zeros): its side 3072 (18 MB)'),
                (0xC30C24, movz(3, 12288), movz(3, 3072), 'the same texture made elsewhere: width'),
                (0xC30C2C, movz(4, 12288), movz(4, 3072), 'the same texture made elsewhere: height')],
-        # (allocs: the loader writes who takes the heaps' memory, allocs.txt. opens and heapsay were here for the black screen and
-        # are taken away now that it is understood: heapsay logged every actor's heap, too much once the game plays. Delete
-        # them from the card.)
-        # 2026-12-10 evening: it plays on the console (the user got to the Kokiri Sword's chest; heaps.txt and allocs.txt of that
-        # run: no piece any heap couldn't give, 16 to 31 mappings refused beside the heap 9 to 18 s after the save was loaded and
-        # none said after). It stuttered: in most stretches of 256 pictures a wait of 45 ms or more. allocs is taken away (the
-        # table is settled); nowait (loader of 19:41): the game's threads don't wait for the card when they log, which they did
-        # at each texture of a new size (its resolution changes as it plays, 133 lines in seven minutes).
-        # allocs (2026-12-11): each heap request refused, and how much of the texture pool was ever written, for the next run.
-        # 2026-12-11: the texture pool is full right after a save is loaded (the emulator with the console's memory: 1024 of
-        # its 1067 MB written at the first scene); the actors that went missing, the textures, the load that failed at the
-        # Kokiri Emerald fit that. 15168 of the game's 20667 textures (all plain 2D ones of 512 by 512 and more) without their
-        # largest level: 8048 -> 2100 MB; the first scene then writes 527 MB of the pool. First as files in mods/Tex/ (1.7 GB:
-        # the user didn't want so many files to copy); now made so by the loader as the game loads each texture file (texhalf, the
-        # loader's texhalf.c: nn::util::RelocationTable::Relocate answered, the file changed before the SDK's runs). The same
-        # bytes as the files (all 20667 compared on the PC, the ARM build under Unicorn too), and in the emulator the same
-        # code put into the game's own (adhoc/oot/cave): see docs/findings.md.
-        # 2026-12-12 19:13, one round without nowait and with the recorder: the log of 19:32 ends at the game's PurgeInputStream
-        # on a microphone stream it never opened (told of no microphone: auddmg:u's stand-in), main+336ee7c. mic.c answers such
-        # calls as on a stopped stream. nowait back (the start was slow without it), recorder off. micprobe (19:5x): does audin:u,
-        # in Civ VII's own list, give this program a microphone (micprobe.c: its own thread, the game doesn't wait)?
-        # 20:2x: the console gives audin:u ("BuiltInHeadset", 48 kHz, sound: micprobe of 20:15): mic gives it to the game (mic.c).
-        files={'nowait': b'', 'allocs': b'', 'texhalf': b'', 'mic': b'', 'nofit': b''},
+        # texhalf removes the largest mip of eligible textures during loading. With a
+        # 512-pixel threshold the first scene wrote 527 MiB of the pool instead of 1024.
+        # nowait keeps game threads from waiting for log writes. mic enables humming.
+        # The fixed 6962 MiB profile needs no heap samples. Skip the background scans and
+        # allocation tracing, keeping the HUD. For another trace, remove noheaps and add allocs.
+        files={'nowait': b'', 'noheaps': b'', 'texhalf': b'', 'mic': b'', 'nofit': b''},
         deep='oot'),
     '040074a01bf12000': dict(   # Donkey Kong Bananza
         # its heap is all it is told of, cut into Stationed > Sequence > Scene > SubScene; a stage's SubScene is made at its table

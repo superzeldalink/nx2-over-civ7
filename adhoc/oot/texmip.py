@@ -17,7 +17,7 @@ import os, re, sys, struct, random, collections, multiprocessing, json, site
 sys.path.append(site.getusersitepackages())   # (-I leaves the user's packages out: zstandard is there)
 import zstandard
 
-sys.path.insert(0, '.')
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 import nup, nx2fit, zs
 
 # format >> 8: bytes of a block, block width, block height
