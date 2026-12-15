@@ -29,7 +29,7 @@ every game started with nx2-flow's game loader.
 
 | Game | Title ID | Result | Game folder |
 |---|---|---|---|
-| The Legend of Zelda: Ocarina of Time | `0400486024dec000` | **Plays.** HDR confirmed by the tester. Humming works with the console's microphone. One soft lock was seen in a 14-minute run (Hyrule Castle, after Impa left); after reloading it was fine. | memory table, `texhalf`, `nowait`, `mic` |
+| The Legend of Zelda: Ocarina of Time | `0400486024dec000` | **Plays.** HDR confirmed by the tester. Humming works with the console's microphone. One soft lock was seen in a 14-minute run (Hyrule Castle, after Impa left); after reloading it was fine. With the memory table from before 2026-12-15 the game closed a few seconds after the Weird Egg hatched at Hyrule Castle; the table now has a larger texture pool and the hatch passes (run `prepare.py` again). | memory table, `texhalf`, `nowait`, `mic`, `nofit` |
 | Donkey Kong Bananza | `040074a01bf12000` | **Plays** into the second stage. Starting GameShare closes the game. Smaller textures (`texhalf`) looked bad, so it runs with full-size ones. | memory table, `nowait`, `nowatch` |
 | Hollow Knight: Silksong | `040013c00e930000` | **Plays**, with sound. No memory table needed. | two small sound and movie-clock patches made by `prepare.py` |
 | The Legend of Zelda: Tears of the Kingdom – Switch 2 Edition | `0400f2c0115b6001` | **Plays.** HDR confirmed by the tester. A shrine played through without problems. | the first-table rule (`heap-less`) |
@@ -47,6 +47,9 @@ With `allocs` enabled, the loader can move memory between eligible heaps on the 
 A clean Bananza 3.2.0 setup can try a measured 2060 MiB voxel heap on the second launch without
 reducing texture resolution. The process limit stays the same. See [Automatic changes](https://github.com/superzeldalink/nx2-flow/blob/nx2-over-civ7/docs/wiki/Automatic-changes.md#redistributing-memory-between-heaps)
 for the conditions and rollback behavior.
+
+Ocarina of Time's folder has `nofit`, so the loader keeps its memory table as `prepare.py` makes it: the texture pool
+must keep its size (see [the notes](docs/findings.md)).
 
 **GameShare** remains unavailable over Civ VII. Starting local GameShare can close Bananza.
 

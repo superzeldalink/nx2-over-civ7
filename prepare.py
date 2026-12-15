@@ -93,7 +93,18 @@ RECIPES = {
         # given back to the room beside it (told 7026 -> 6826): TextureHeap 924 -> 788 MB (the first scene writes 528 of it),
         # and CreateModelScene 467 -> 403 MB (ゲームグラフィックス -200 MB; allocs.txt of the 7 minutes: at least 99.4 MB left
         # after every request, so its most in use was 368 MB).
-        table=dict(told=6826, sizes={'TextureHeap': 806912, 'ゲームグラフィックス': 1299456, 'Actor': 288768, 'ActorInstanceHeap': 204800, 'Foliage': 174080}),
+        # 2026-12-14 and 15 (console): with the texture pool at 831 MB (TextureHeap 788) the game ended a few seconds after the
+        # Weird Egg hatched at Hyrule Castle, every time (a fault, error 2168-0002): told of 6794 and of 6826, HDR asked for or
+        # not, the hatched item's textures halved or not. No heap had refused a request and no mapping was refused near it, but
+        # the game had never stopped loading at the castle: 9260 and 10009 files opened by the hatch, its loading thread running
+        # 51 and 74% of the time (the recorder). With the pool at 1067 MB (told 7026): 7371 files, the loading thread idle, and
+        # the hatch passes, as it had on 2026-12-11 with 967 MB. So the pool gets its 967 MB back (TextureHeap 924) and
+        # CreateModelScene keeps the 403 MB of the long sessions (ゲームグラフィックス 1405 MB: it gets what the pool leaves, less
+        # 35 MB); the 136 MB come from beside the heap (told 6826 -> 6962, still 64 MB more there than at 7026). The emulator
+        # with the console's memory: the game takes the table, nothing refused. The console: the hatch passes, with HDR asked
+        # for. Not yet: a long session at this figure. nofit (below): the loader's own fitting answers a mapping refused beside
+        # the heap, and this game always has some, by taking from the heaps and lowering the figure; the pool must keep its size.
+        table=dict(told=6962, sizes={'TextureHeap': 946176, 'ゲームグラフィックス': 1438720, 'Actor': 288768, 'ActorInstanceHeap': 204800, 'Foliage': 174080}),
         proven=True,
         # two pools whose sizes are numbers in the code (allocs.txt: who asked, how much of it was ever taken or written)
         words=[(0x2C00934, movz(0, 248 << 20), movz(0, 168 << 20), 'the foliage pool ("Foliage Scene Heap"): 248 -> 168 MB'),
@@ -122,7 +133,7 @@ RECIPES = {
         # calls as on a stopped stream. nowait back (the start was slow without it), recorder off. micprobe (19:5x): does audin:u,
         # in Civ VII's own list, give this program a microphone (micprobe.c: its own thread, the game doesn't wait)?
         # 20:2x: the console gives audin:u ("BuiltInHeadset", 48 kHz, sound: micprobe of 20:15): mic gives it to the game (mic.c).
-        files={'nowait': b'', 'allocs': b'', 'texhalf': b'', 'mic': b''},
+        files={'nowait': b'', 'allocs': b'', 'texhalf': b'', 'mic': b'', 'nofit': b''},
         deep='oot'),
     '040074a01bf12000': dict(   # Donkey Kong Bananza
         # its heap is all it is told of, cut into Stationed > Sequence > Scene > SubScene; a stage's SubScene is made at its table

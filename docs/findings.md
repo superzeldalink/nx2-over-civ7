@@ -917,3 +917,54 @@ then the next launch used the 6168 MiB profile and reached presentation call 32.
 resulting table matched p-8 exactly. Tears with the staged settings reached presentation
 call 128. These were short startup runs without input. Gameplay and console validation of
 the new loader remain open.
+
+## Ocarina of Time: the game closed after the Weird Egg hatched (2026-12-14 and 15, console)
+
+**What happened.** With the memory table of 2026-12-11 night (told of 6826 MB, TextureHeap 788 MB) the game ended with a
+fault (error 2168-0002) within about 9 seconds of the Weird Egg hatching at Hyrule Castle, in every run that got there,
+shortly after the game took its save picture.
+
+**What it was not.**
+- HDR: the same end with `nohdr`.
+- The figure the game is told: the same at 6794 and at 6826 MB.
+- The hatched item's textures: the same with them halved and with them at full size.
+- A heap or a mapping running out at that moment: no heap had refused a request (`allocs.txt` of two of the runs:
+  couldn't 0), no mapping was refused near the end, and the heaps read 13 s before it had room (CreateModelScene: 67 MB
+  never written).
+
+**What it was: the texture pool.** On 2026-12-11 the hatch had passed, with a larger pool. The same save, the same three
+minutes, with the pool larger again:
+
+| run | told, texture pool | files opened by the hatch | the loading thread ran | at the hatch |
+|---|---|---|---|---|
+| 2026-12-14 22:29 | 6794 MB, 831 MB | 10009 | not recorded | the game ends |
+| 2026-12-14 23:49 | 6794 MB, 831 MB | not counted | 74% of the time | the game ends |
+| 2026-12-15 00:08 | 6826 MB, 831 MB | 9260 | 51% of the time | the game ends |
+| 2026-12-15 00:38 | 7026 MB, 1067 MB | 7371 | 0% | passes |
+
+With 831 MB the game never stopped loading at the castle, and ended when the hatch added the item's files. Not proven:
+that the game sizes this by the pool and not by the figure it is told, since both moved together.
+
+**How the game splits its graphics heap** (the same in three tables):
+- the texture pool (`agl::TextureDataMgr::InitializeHeap`) = the table's TextureHeap + 42.9 MB;
+- CreateModelScene = the game graphics heap (ゲームグラフィックス) less the pool, less 34.6 MB.
+
+CreateModelScene's fixed use is 336 MB. Two places ask it for 32 MB when its largest free piece has that, and for 18 MB
+when not.
+
+| table | told | texture pool | CreateModelScene | on the console |
+|---|---|---|---|---|
+| 2026-12-10 to 12-11 early | 7026 MB | 1067 MB | 367.5 MB | actors, items and effects went missing (full-size textures then) |
+| 2026-12-11 midday | 7026 MB | 967 MB | 467.5 MB | played well, the hatch passed; one soft lock 14 minutes into a run |
+| 2026-12-11 night | 6826 MB | 831 MB | 403.5 MB | sessions of hours; ends at the hatch |
+| 2026-12-15 | 6962 MB | 967 MB | 403.5 MB | the hatch passes, with HDR asked for |
+
+**The setting now** (`prepare.py`'s recipe): told of 6962 MB, TextureHeap 924 MB, the game graphics heap 1405 MB, the
+other sizes as before. The pool has the size the hatch passed with on 2026-12-11, CreateModelScene the size of the long
+sessions, and the 136 MB come from beside the heap (still 64 MB more there than at 7026). The recipe also puts `nofit`
+in the game's folder: in each of these runs the game had 12 mappings refused beside its heap in its first three minutes,
+and the loader's own fitting answers a refused mapping by taking from the heaps and lowering the figure, which is what
+the pool can't give. In the emulator with the console's memory the game takes the table and nothing is refused; on the console the egg
+hatched and the game went on.
+
+**Not proven:** a long session at this figure.
