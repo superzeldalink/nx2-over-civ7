@@ -108,14 +108,21 @@ def smaller(d, min_side, two=0):
         if not model_ok(t): return None, [], 'model'
         if t['alignment'] > 0x200 or align(at, max(1, t['alignment'])) != t['offs'][0]: return None, [], 'places'
         at = t['offs'][0] + t['size']
-    if align(at, 0x1000) != rlt or brtd + u64(d, brtd + 8) != rlt: return None, [], 'end'
+    # (the relocation table follows the data on 4 KB; in files that say a smaller alignment of their own, on that)
+    end_align = 0x1000
+    if align(at, end_align) != rlt:
+        if not 9 <= d[0x0e] <= 11: return None, [], 'end'
+        end_align = 1 << d[0x0e]
+    if align(at, end_align) != rlt or brtd + u64(d, brtd + 8) != rlt: return None, [], 'end'
     if u32(d, rlt + 4) != rlt or u32(d, rlt + 8) != 2 or u32(d, rlt + 0x10 + 0x18 + 8) != brtd: return None, [], 'rlt'
     out = bytearray(d[:data0])
     data = bytearray()
     done = []
     for t in order:
         chain = d[t['offs'][0]:t['offs'][0] + t['size']]
-        cut = plain(t) and t['w'] >= min_side and t['h'] >= min_side and not baked_light(d, brtd, t['at'])
+        # something above the low byte of the layout word (Mario Kart World's terrain map tiles): left whole
+        cut = (plain(t) and t['w'] >= min_side and t['h'] >= min_side and not baked_light(d, brtd, t['at'])
+               and not (t['bhl'] >> 8))
         pos = len(data)
         pos = align(data0 + pos, max(1, t['alignment'])) - data0
         data += b'\0' * (pos - len(data))
@@ -144,7 +151,7 @@ def smaller(d, min_side, two=0):
                 struct.pack_into('<Q', out, t['mipat'] + 8 * k, t['offs'][k] - t['offs'][0] + data0 + pos)
         data += chain
     if not done: return None, [], 'nothing'
-    new_rlt = align(data0 + len(data), 0x1000)
+    new_rlt = align(data0 + len(data), end_align)
     data += b'\0' * (new_rlt - data0 - len(data))
     out += data
     tail = bytearray(d[rlt:])

@@ -5,6 +5,7 @@
 /logs
 /previous-builds
 /cache
+/zbic2zstd
 /kept
 *.nup
 *.nsp

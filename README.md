@@ -35,6 +35,8 @@ every game started with nx2-flow's game loader.
 | The Legend of Zelda: Tears of the Kingdom – Switch 2 Edition | `0400f2c0115b6001` | **Plays.** HDR confirmed by the tester. A shrine played through without problems. | the first-table rule (`heap-less`) |
 | Nintendo Switch 2 Welcome Tour | `040057c02159a000` | **Plays.** HDR confirmed by the tester. The noise-level demo works with the console's microphone (nx2-flow `civ7-2026-12-13`). | a patch that draws at 1920×1080, `mic` |
 | Splatoon Raiders | `0400380020056000` | **Plays** with the game loader of nx2-flow `civ7-2026-12-16` or later; the tester reports the ground drawn right and the game playing well. Textures of 512 pixels and more are shown at a quarter of their side. Memory was measured on the opening scenes only. | memory table, `texhalf` (`512 release two=512`), `lend`, `nofit` |
+| Mario Kart World 1.8.0 | `0400c3f00006e000` | **Plays.** Grand Prix tested on the console. | root heap patch, eight memory tables, `texhalf`, `lend`, `nofit` |
+| Nintendo Switch Sports Resort 1.1.0 | `04008e001f098000` | **Plays.** Intro with sound, menu and sports tested on the console with HDR active. | memory table, `texhalf`, `lend`, `nofit`, `streamout` |
 | Metroid Prime 4: Beyond | `010019a01e2f2000` | **Plays, as the Switch 1 version.** The NUP tried holds only the Switch 1 program. It runs through the console's own Switch 1 support code (`compat`), after 2 to 3 minutes of black screen at the start. | `compat`, `nowait` |
 
 ### Display and memory
@@ -61,6 +63,16 @@ The room comes from three places: textures lose two levels and the loader return
 each texture file to the process (`texhalf` with `release` and `two=512`), the loader lends the game
 its own idle memory (`lend`, 177 MiB), and the actor heap is smaller. Use the original NUP.
 Setting **Texture reduction** to **Off** for this game takes the first of these away and it runs out of memory.
+
+For Mario Kart World and Nintendo Switch Sports Resort, use [nx2-flow `civ7-2026-12-16b`](https://github.com/superzeldalink/nx2-flow/releases/tag/civ7-2026-12-16b)
+or later. Keep **Texture reduction** on **Auto** or **On**. Run `prepare.py` again for these games
+and copy the complete generated folders. The profiles apply only to the builds listed above.
+
+Mario Kart World asks for a fixed 7206 MiB root heap. The patch changes it to 5312 MiB and
+the tables keep the full replay pool. The game reads the `Default` table, so the tool updates
+all eight variants from your dump. Sports needs enough texture memory to load the menu players
+and cameras while the intro plays. Its profile also leaves room outside the heap for HDR and
+uses `streamout` for movie audio. Remove an old per-game `nohdr` file if you want HDR.
 
 **GameShare** remains unavailable over Civ VII. Starting local GameShare can close Bananza.
 
@@ -89,7 +101,13 @@ The switch files are explained in nx2-flow's [Files in a game's folder](https://
 
    It writes `sd/nx2-flow/<title id>/` for each game. Copy those folders to `/nx2-flow/` on the card. Without
    `--no-emulator` it also runs each game's start-up code in a CPU emulator to read figures off it (this needs Python's
-   `unicorn`). The game is only read, never run natively.
+    `unicorn`). The game is only read, never run natively. For the optional emulator with
+    ZBIC-compressed games such as Sports, install `zstd` and build the helper with the
+    nx2-flow fork checked out at `nx2-flow/`:
+
+    ```
+    gcc -O2 -Iemu/stubs -Inx2-flow/loader/runtime zbic2zstd.c -o zbic2zstd
+    ```
 4. **Start:** start Civ VII holding R. The homebrew menu opens in its place. Start nx2-flow, then the game.
 
    **Start games with the game loader, not through LayeredFS.** Over Civ VII a game plays only when it starts with

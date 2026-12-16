@@ -243,6 +243,23 @@ RECIPES = {
     # Hollow Knight: Silksong: the sound patch with the output's sample format (two more words) ran on the console and held 90 s
     # (log: "the changes of exefs_patches have held (90 s): they stay"); the user: "silksong okay now, audio okay" (2026-12-10 evening).
     '040013c00e930000': dict(proven=True),
+    '0400c3f00006e000': dict(   # Mario Kart World 1.8.0
+        build='D00E4F399E411D0613AA8D26B1C02FEF',
+        # The game reads Default here, not the loader's preferred Product table.
+        # Keep the full replay pool: four 36.75 MiB buffers alone exceed the old cut.
+        table=dict(told=6882, all_tables=True, sizes={
+            'aglTextureDataManager': 483328, 'pre_Graphics': 1215488, 'GraphicsSystem': 128000}),
+        # Only the low half of the root size changes; the following movk still supplies 4 GiB.
+        words=[(0xca866c, 0xd2b84c14, 0xd2a98014, 'root heap: 7206 to 5312 MiB')],
+        proven=True,
+        files={'texhalf': b'512 release two=512\n', 'lend': b'', 'nofit': b''}),
+    '04008e001f098000': dict(   # Nintendo Switch Sports Resort 1.1.0
+        build='3941550A42845731651BCD05EDBB47031FFCCA26',
+        # Leave space for the menu players and cameras, and 192 MiB more outside
+        # the heap than in the first HDR trial. Movie audio uses SDK AudioOut.
+        table=dict(told=6446, sizes={'TextureHeap': 1931264, 'GameGraphics': 2009088}),
+        proven=True,
+        files={'texhalf': b'512 release two=512\n', 'lend': b'', 'nofit': b'', 'streamout': b''}),
     '0400380020056000': dict(   # Splatoon Raiders
         build='663C2E087A083F05307F229DFC4042D5BCC906B6',
         # 2026-12-15 (console): the tutorial beach's ground was drawn wrong (patches of ink colours; flat yellow with smaller
@@ -347,8 +364,16 @@ def plan_heaps(g, plan, tables, a):
     dicts = zs.dictionaries(g.read('romfs/Pack/ZsDic.pack.zs')) if 'romfs/Pack/ZsDic.pack.zs' in g.paths else {}
     original = zs.unpack(g.read(name), dicts)
     orig = heapdef.table(original)
-    image, build, text, image_path = g.main()
     recipe = RECIPES.get(g.title, {})
+    if a.no_emulator and not recipe.get('words'):
+        # Table-only profiles need the build ID, not the ZBIC-compressed segments.
+        header = g.read('exefs/main')[:0x60]
+        if len(header) != 0x60 or header[:4] != b'NSO0': raise ValueError('not an NSO')
+        build = header[0x40:0x60].hex().upper()
+        build = re.sub(r'(00)+$', '', build) or build
+        image_path = None
+    else:
+        image, build, text, image_path = g.main()
     if recipe.get('build') and recipe['build'] != build:
         plan.say('what the console measured is of build %s, this is %s: left out, the game is done by the rule alone' % (recipe['build'][:8], build[:8]))
         recipe = {}
@@ -412,6 +437,13 @@ def plan_heaps(g, plan, tables, a):
         if less and vam and less < vam: plan.files['heap-less'] = b'%d' % less   # (the loader tells by this figure, not by the table's)
         now = heapdef.table(table)
         plan.checks.append(('table', rel, original, sizes))
+        if recipe.get('table', {}).get('all_tables'):
+            for path in sorted(tables):
+                if path == name: continue
+                other = path[len('romfs/'):]
+                source = zs.unpack(g.read(path), dicts)
+                plan.files['mods/' + other] = heapdef.packed(heapdef.with_sizes(source, sizes))
+                plan.checks.append(('table', other, source, sizes))
         if plan.heap is not None:
             plan.checks.append(('heap', told, less, free, fixed(now)))
         if 'trial' in recipe and told:
@@ -713,7 +745,8 @@ def check(g, plan, folder, a, work):
     """-> (lines of what holds, lines of what doesn't)"""
     good, bad = [], []
     os.makedirs(work, exist_ok=True)
-    image, build, text, image_path = g.main()
+    if any(c[0] != 'table' for c in plan.checks):
+        image, build, text, image_path = g.main()
     for c in plan.checks:
         if c[0] == 'ips':
             _, sub, words = c
@@ -806,7 +839,7 @@ def main():
         if tables: plan_heaps(g, plan, tables, a)
         elif 'romfs/boot.nbinit' in g.paths and b'bezel' in g.read('romfs/boot.nbinit'): plan_bezel(g, plan, a)
         elif any(p.startswith('romfs/Data/') for p in g.paths) and b'UnityPlayer' in g.main()[0] or b'FMOD Ounce Output' in g.main()[0]: plan_unity(g, plan, a)
-        if not plan.files and RECIPES.get(g.title, {}).get('files'):   # (a game none of the above knows: its recipe's switches only)
+        if not tables and not plan.files and RECIPES.get(g.title, {}).get('files') and not RECIPES[g.title].get('build'):
             plan.kind = 'switches only'
             for n, body in RECIPES[g.title]['files'].items(): plan.files[n] = body
         print('  %s' % plan.kind)
