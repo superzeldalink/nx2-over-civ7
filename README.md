@@ -29,7 +29,7 @@ every game started with nx2-flow's game loader.
 
 | Game | Title ID | Result | Game folder |
 |---|---|---|---|
-| The Legend of Zelda: Ocarina of Time | `0400486024dec000` | **Plays.** HDR confirmed by the tester. Humming works with the console's microphone. One soft lock was seen in a 14-minute run (Hyrule Castle, after Impa left); after reloading it was fine. With the memory table from before 2026-12-15 the game closed a few seconds after the Weird Egg hatched at Hyrule Castle; the table now has a larger texture pool and the hatch passes (run `prepare.py` again). | memory table, `texhalf`, `nowait`, `mic`, `nofit`, `noheaps` |
+| The Legend of Zelda: Ocarina of Time 1.1.1 | `0400486024dec000` | **Plays.** HDR, humming and the Weird Egg hatch worked on console. The updated profile makes more room for assets. Heavy areas can still run short of memory. | memory table, `texhalf`, `lend`, `nowait`, `mic`, `nofit`, `noheaps` |
 | Donkey Kong Bananza | `040074a01bf12000` | **Plays** into the second stage. Starting GameShare closes the game. Smaller textures (`texhalf`) looked bad, so it runs with full-size ones. | memory table, `nowait`, `nowatch` |
 | Hollow Knight: Silksong | `040013c00e930000` | **Plays**, with sound. No memory table needed. | two small sound and movie-clock patches made by `prepare.py` |
 | The Legend of Zelda: Tears of the Kingdom – Switch 2 Edition | `0400f2c0115b6001` | **Plays.** HDR confirmed by the tester. A shrine played through without problems. | the first-table rule (`heap-less`) |
@@ -51,8 +51,11 @@ A clean Bananza 3.2.0 setup can try a measured 2060 MiB voxel heap on the second
 reducing texture resolution. The process limit stays the same. See [Automatic changes](https://github.com/superzeldalink/nx2-flow/blob/nx2-over-civ7/docs/wiki/Automatic-changes.md#redistributing-memory-between-heaps)
 for the conditions and rollback behavior.
 
-Ocarina of Time uses a fixed 6962 MiB profile. The loader reduces eligible textures in memory
-as the game loads them. Keep your original NUP. You do not need a separate texture pack.
+For Ocarina of Time, use [nx2-flow `civ7-2026-12-17`](https://github.com/superzeldalink/nx2-flow/releases/tag/civ7-2026-12-17)
+or later. Keep your original NUP and leave **Texture reduction** on **Auto**. The fixed 6962 MiB
+profile returns unused pages after reducing textures and lends up to 208 MiB to the game for
+large assets. If you already use the 6962 MiB profile, copy just `texhalf` (`512 release`) and
+`lend` (`208`) from the new output to `/nx2-flow/0400486024dec000/` on the card.
 The `nofit` and `noheaps` markers keep the table fixed and skip background profiling.
 If you copy over an older setup, remove its `allocs` marker from the game folder on the card.
 To collect a new memory trace, remove `noheaps` and add an empty `allocs` file.
@@ -101,8 +104,10 @@ The switch files are explained in nx2-flow's [Files in a game's folder](https://
 
    It writes `sd/nx2-flow/<title id>/` for each game. Copy those folders to `/nx2-flow/` on the card. Without
    `--no-emulator` it also runs each game's start-up code in a CPU emulator to read figures off it (this needs Python's
-    `unicorn`). The game is only read, never run natively. For the optional emulator with
-    ZBIC-compressed games such as Sports, install `zstd` and build the helper with the
+    `unicorn`). The game is only read, never run natively. **Ocarina of Time needs the ZBIC
+    helper even with `--no-emulator`** to check the game code. Before running `prepare.py`
+    for OoT or using the optional emulator with ZBIC-compressed games such as Sports,
+    install `zstd` and build the helper with the
     nx2-flow fork checked out at `nx2-flow/`:
 
     ```

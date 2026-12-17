@@ -113,10 +113,13 @@ RECIPES = {
                (0xC30C2C, movz(4, 12288), movz(4, 3072), 'the same texture made elsewhere: height')],
         # texhalf removes the largest mip of eligible textures during loading. With a
         # 512-pixel threshold the first scene wrote 527 MiB of the pool instead of 1024.
+        # Castle and ranch runs exhausted physical mappings beside the heap (10801).
+        # Keep the hatch-tested pool. Return unused pages of reduced files and lend
+        # up to 208 MiB of spare pages for large assets, subject to unpack-cache room.
         # nowait keeps game threads from waiting for log writes. mic enables humming.
         # The fixed 6962 MiB profile needs no heap samples. Skip the background scans and
         # allocation tracing, keeping the HUD. For another trace, remove noheaps and add allocs.
-        files={'nowait': b'', 'noheaps': b'', 'texhalf': b'', 'mic': b'', 'nofit': b''},
+        files={'nowait': b'', 'noheaps': b'', 'texhalf': b'512 release\n', 'lend': b'208\n', 'mic': b'', 'nofit': b''},
         deep='oot'),
     '040074a01bf12000': dict(   # Donkey Kong Bananza
         # its heap is all it is told of, cut into Stationed > Sequence > Scene > SubScene; a stage's SubScene is made at its table

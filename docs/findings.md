@@ -1014,3 +1014,22 @@ run was read.
 
 **Not proven:** any scene after the opening ones; a long session. The margin is small, and the actor heap has 56 MB left
 on a quiet beach.
+
+## Ocarina of Time: loading models and dialogue (2026-12-17)
+
+Two console crashes and a run with missing walls and NPCs all showed `MapPhysicalMemory`
+failures (`10801`). The last logged totals were at least 1,024, 32,768 and 262,144 requests
+respectively, including retries. These counts do not identify a particular missing file or
+establish the cause of either crash.
+
+Keep the 6962 MiB profile and the texture pool that passed the Weird Egg hatch. `texhalf`
+now contains `512 release`: the loader returns unused whole pages after removing the largest
+level of eligible textures. `lend` requests 208 MiB of spare pages. The loader can lend this
+much when another contiguous block can hold the unpack cache and its 32 MiB margin.
+
+Hosted emulator, 2033 MiB free after the game heap: no refusals on the Castle or Hyrule
+Field saves with both changes. At the Market, the last logged refusal count fell from
+65,536 to 32. The resident files included 40 Market NPC event scripts instead of 16.
+With another 880 MiB available the updated profile had no refusals and the same 40 scripts.
+These were memory checks with rendering skipped. They do not verify a particular conversation,
+the ranch scene or stability over a long play session.
