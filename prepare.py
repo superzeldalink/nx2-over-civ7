@@ -119,7 +119,8 @@ RECIPES = {
         # nowait keeps game threads from waiting for log writes. mic enables humming.
         # The fixed 6962 MiB profile needs no heap samples. Skip the background scans and
         # allocation tracing, keeping the HUD. For another trace, remove noheaps and add allocs.
-        files={'nowait': b'', 'noheaps': b'', 'texhalf': b'512 release\n', 'lend': b'208\n', 'mic': b'', 'nofit': b''},
+        # Market loads still exhausted mappings at 512 pixels with the reserve.
+        files={'nowait': b'', 'noheaps': b'', 'texhalf': b'256 release\n', 'lend': b'208\n', 'mic': b'', 'nofit': b''},
         deep='oot'),
     '040074a01bf12000': dict(   # Donkey Kong Bananza
         # its heap is all it is told of, cut into Stationed > Sequence > Scene > SubScene; a stage's SubScene is made at its table
@@ -478,9 +479,16 @@ def plan_heaps(g, plan, tables, a):
             hunks.append((at, struct.pack('<I', new)))
             plan.say('main+%-7x %08x -> %08x   %s' % (at, old, new, what))
         if hunks:
-            plan.files['exefs_patches/%s.ips' % build] = ips.build(hunks)
+            patch = ips.build(hunks)
+            words = [(at, old, new) for at, old, new, what in recipe['words']]
+            if recipe.get('deep') == 'oot':
+                import oot_market
+                patch, extra = oot_market.extend(image, patch)
+                words.extend(extra)
+                plan.say('reserve 256 MiB for concurrent loads and log failed actor names')
+            plan.files['exefs_patches/%s.ips' % build] = patch
             plan.trial_patches = not recipe.get('proven')
-            plan.checks.append(('ips', 'exefs_patches', [(at, old, new) for at, old, new, what in recipe['words']]))
+            plan.checks.append(('ips', 'exefs_patches', words))
     for n, body in recipe.get('files', {}).items(): plan.files[n] = body
     if recipe.get('mods_tree'):
         if not os.path.isdir(recipe['mods_tree']): raise SystemExit('the folder of files for mods/ is not there: %s (%s)' % (recipe['mods_tree'], recipe.get('mods_tree_how', '')))

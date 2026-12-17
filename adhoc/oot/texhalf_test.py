@@ -1,4 +1,4 @@
-"""texhalf_test.py <nup> [--every N]: the loader's texhalf.c (built for the PC) against texmip.py, for the game's texture files.
+"""texhalf_test.py <nup> [--every N] [--side N]: compare the loader with texmip.py at the selected threshold (default 512).
 
 For each romfs/Tex file: unpacked, given to nx2_texhalf_file() in a buffer as the game would have it before its relocation, and
 the result compared with texmip.smaller() (the files the emulator showed right): the same bytes up to the new end (with the
@@ -24,13 +24,13 @@ def load_library(path):
 
 
 def one(args):
-    nupf, p = args
+    nupf, p, side = args
     st = T._open(nupf)
     d, _ = T.unzs(st, T.raw(st['f'], st['toc'], st['paths'][p]))
-    want, done, reason = T.smaller(d, 512)
+    want, done, reason = T.smaller(d, side)
     buf = ctypes.create_string_buffer(bytes(d), len(d))
     base = ctypes.addressof(buf)
-    r = transform(base, 512)
+    r = transform(base, side)
     got = buf.raw
     if want is None:
         if r: return p, 'changed here, not by texmip (%s)' % reason
@@ -45,13 +45,16 @@ def one(args):
     if got[:n] != bytes(w):
         k = next(i for i in range(n) if got[i] != w[i])
         return p, 'differs at +%x of %x' % (k, n)
-    if transform(base, 512): return p, 'made smaller a second time'
+    if transform(base, side): return p, 'made smaller a second time'
     return p, 'same: changed'
 
 
 def main():
     a = sys.argv[1:]
     every = int(a[a.index('--every') + 1]) if '--every' in a else 1
+    side = int(a[a.index('--side') + 1]) if '--side' in a else 512
+    if not 1 <= side <= 0xffffffff:
+        sys.exit('--side must be a positive 32-bit integer')
     st = T._open(a[0])
     ps = T.tex_paths(st)[::every]
     res = collections.Counter(); bad = []
@@ -59,7 +62,7 @@ def main():
         lib = os.path.join(tmp, 'libtexhalf.so')
         subprocess.run(['gcc', '-O2', '-Wall', '-shared', '-fPIC', '-DNX2_TEXHALF_TEST', '-o', lib, SRC], check=True)
         with multiprocessing.Pool(16, initializer=load_library, initargs=(lib,)) as pool:
-            for p, r in pool.imap_unordered(one, [(a[0], p) for p in ps], 16):
+            for p, r in pool.imap_unordered(one, [(a[0], p, side) for p in ps], 16):
                 res[r.split(' (')[0] if r.startswith('changed here') else r] += 1
                 if not r.startswith('same'): bad.append((p, r))
     print('%d files: %s' % (len(ps), dict(res)))

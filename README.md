@@ -29,7 +29,7 @@ every game started with nx2-flow's game loader.
 
 | Game | Title ID | Result | Game folder |
 |---|---|---|---|
-| The Legend of Zelda: Ocarina of Time 1.1.1 | `0400486024dec000` | **Plays.** HDR, humming and the Weird Egg hatch worked on console. The updated profile makes more room for assets. Heavy areas can still run short of memory. | memory table, `texhalf`, `lend`, `nowait`, `mic`, `nofit`, `noheaps` |
+| The Legend of Zelda: Ocarina of Time 1.1.1 | `0400486024dec000` | **Plays.** HDR, humming and the Weird Egg hatch worked on console. The Market update leaves room for concurrent asset loads. | memory table, IPS, `texhalf`, `lend`, `nowait`, `mic`, `nofit`, `noheaps` |
 | Donkey Kong Bananza | `040074a01bf12000` | **Plays** into the second stage. Starting GameShare closes the game. Smaller textures (`texhalf`) looked bad, so it runs with full-size ones. | memory table, `nowait`, `nowatch` |
 | Hollow Knight: Silksong | `040013c00e930000` | **Plays**, with sound. No memory table needed. | two small sound and movie-clock patches made by `prepare.py` |
 | The Legend of Zelda: Tears of the Kingdom – Switch 2 Edition | `0400f2c0115b6001` | **Plays.** HDR confirmed by the tester. A shrine played through without problems. | the first-table rule (`heap-less`) |
@@ -54,8 +54,10 @@ for the conditions and rollback behavior.
 For Ocarina of Time, use [nx2-flow `civ7-2026-12-17`](https://github.com/superzeldalink/nx2-flow/releases/tag/civ7-2026-12-17)
 or later. Keep your original NUP and leave **Texture reduction** on **Auto**. The fixed 6962 MiB
 profile returns unused pages after reducing textures and lends up to 208 MiB to the game for
-large assets. If you already use the 6962 MiB profile, copy just `texhalf` (`512 release`) and
-`lend` (`208`) from the new output to `/nx2-flow/0400486024dec000/` on the card.
+large assets. The Market update reserves 256 MiB for concurrent loads. Some textures may
+look softer. Existing 6962 MiB users can install the [profile ZIP](https://github.com/superzeldalink/nx2-flow/releases/tag/civ7-2026-12-18)
+or copy `texhalf` (`256 release`), `lend` (`208`) and the generated IPS under `exefs_patches/`
+to `/nx2-flow/0400486024dec000/` on the card, preserving the folder layout.
 The `nofit` and `noheaps` markers keep the table fixed and skip background profiling.
 If you copy over an older setup, remove its `allocs` marker from the game folder on the card.
 To collect a new memory trace, remove `noheaps` and add an empty `allocs` file.

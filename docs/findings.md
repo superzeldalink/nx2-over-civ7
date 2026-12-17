@@ -1033,3 +1033,37 @@ Field saves with both changes. At the Market, the last logged refusal count fell
 With another 880 MiB available the updated profile had no refusals and the same 40 scripts.
 These were memory checks with rendering skipped. They do not verify a particular conversation,
 the ranch scene or stability over a long play session.
+
+### Market actor loading (OoT 1.1.1, 2026-12-18)
+
+The console still aborted when talking to the wizard. The 208 MiB loan and `512 release`
+were active. The log shows at least 64 rejected mappings during that session. At
+`main+3b37c3c` the actor task calls the abort wrapper after its load handle reports
+failure (state 4). The log cannot identify the actor or establish why that load failed.
+
+The released loader stays unchanged. The OoT profile writes the actor task's two
+inline names to the log on the failure
+path and then calls the original abort wrapper. A forced failure in the emulator
+recorded `EventSystemActor` in both logs and kept the original return address.
+The forced failure was confined to the emulator test.
+
+`prepare.py` extends the 6962 MiB profile via `oot_market.py`. Both free-space queries
+in `NinVirtualAddressHeap` report 256 MiB less to the resource manager, floored at
+zero, to leave room for concurrent loads. The texture threshold falls from 512 to
+256 pixels on both axes. This reduces 2,580 additional textures and may soften them.
+The game heap, texture pool and 208 MiB loan stay unchanged.
+
+| Headroom (MiB) | Texture threshold | Rejected mappings during Market load |
+| ---: | ---: | ---: |
+| Original | 512 | at least 32 |
+| Original | 256 | 1 |
+| 128 | 512 | 8 |
+| 256 | 512 | 1 in each of two runs |
+| 256 | 256 | 0 in each of two runs |
+
+With 2033 MiB free after heap setup, the last combination also passed the six-slot
+save list, Castle and Field loads without a rejected mapping or abort. The Market
+snapshot included all 40 NPC event scripts seen with extra memory. Fewer Ranch models
+were cached in the Field snapshot. These tests skipped rendering and used an older
+save at the Market entrance. The console tester reported that the update worked.
+Ranch visuals and long-session stability remain unverified.
