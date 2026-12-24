@@ -1067,3 +1067,75 @@ snapshot included all 40 NPC event scripts seen with extra memory. Fewer Ranch m
 were cached in the Field snapshot. These tests skipped rendering and used an older
 save at the Market entrance. The console tester reported that the update worked.
 Ranch visuals and long-session stability remain unverified.
+
+## Metroid Prime 4: Beyond, Switch 2 Edition: a new game in Civ VII's memory (2026-12-24)
+
+Title 040019a01e2f2001, version 1.1.0, main B4D29F87732CAE04B9613D4F863975AECF608C96. Offsets are main+X.
+
+**The crash.** On the console the game ended with 2168-0002 each time a new game was started, after the difficulty was
+chosen. The retail kernel gives no fault address. The emulator with the console's memory (`EDEN_NX2_APP_POOL_MIB=7119`)
+ended at the same point:
+
+- The game takes all of its heap at the start (6126 MB over Civ VII) and shares it out itself. Its pools are the same size
+  with 8428 MB.
+- When the first 3D place is made, the upscaler asks for a piece of 126,044 KB (817f0). The heap has no room, the answer is 0, and
+  the game doesn't check it: it writes to address 0x1000 and on.
+- With 8428 MB the same build goes past this point and on to the start of play.
+
+**What was changed** (nx2-flow `civ7-2026-12-24`):
+
+| Change | Where | Effect |
+| --- | --- | --- |
+| 384 MB of each PAK kept in memory, not 512 | `fit.c`, the word at 8eb108 (52a40008 to 52a30008) | the PAK caches take 2,424,402 KB, not 2,650,495: about 220 MB less |
+| Spare pages when the heap is full | `mp4mem.c`, the allocator's table of functions at 1779648 | about 130 MB; the table of owners at 183c2f0 is replaced by one for every address |
+| The queue with room for 3 entries | `fit.c`, hooks at 19dc4c and 19dcdc | the fourth entry (19dca0, 19dd30) is no longer written over the next record; a full queue is tried again |
+| The Edition's own program over the shared data | `game.c`, `nx2fit.py` | the Switch 2 program is started, not the Switch one |
+| The start of each PAK read 128 KB at a time | `game.c`, `<folder>/pakheaders` | no whole file is unpacked for a read of its header |
+| The main menu's two movies are black, since 2026-12-24 only with a `blackmenu` file | `gl2.c`, `nx2_menu_black.h` | see the drawbacks |
+
+The queue fix is for a real bug, but the crash went on with it. The memory changes ended it.
+
+**Measured:**
+
+| Run | Large pieces, the most (heap 6045 MB) | Spare pages lent, the most |
+| --- | ---: | ---: |
+| Emulator, spare pages only | 6032 MB | 123 of 130 MB |
+| Emulator, spare pages and smaller caches, to the start of play | 5814 MB | 0 |
+| Console, two runs, into the opening | 5573 and 5579 MB | 0 of 131 MB |
+
+Both console runs passed the old crash point and were at 120 pictures a second at the end.
+
+**Drawbacks:**
+
+- With `blackmenu` the main menu's movies are gone: the loop behind the title screen, logo included (5.3 s, GUID 429f6aebf398dac0
+  1584b644669b01bd), and the movie of the idle menu (28 s, 47d59d2c8110eff6 433c328946c439b4). Until 2026-12-24 this was the
+  default; it isn't needed for the fix.
+- Less of the PAKs is in memory, so the game reads the card more while it is played. The cost wasn't measured.
+- HDR: the console runs above had `nohdr`, so the loader didn't ask for HDR. `nohdr` was taken out of the
+  profile afterwards (2026-12-24); the tester played with HDR on the console and said it seems good.
+- The offsets are for 1.1.0. Another version gets none of the code changes.
+- One tester played it on one console. The longest logged run is a little over an hour, with no crash. The whole game wasn't checked.
+
+**Tried, and not the cause:** reads through a buffer (`bounce`), and 60 pictures a second. The 60 limit also halved the
+movies to 30 pictures a second; it was taken out. Without it every movie runs at its own 60.
+
+### Its volume (2026-12-24)
+
+- The other games here that use the console's audio renderer all end with the device volume's auto tune mode on; the speaker then
+  reads back 1.059 at volume level 4 of 15, 1.122 at 5, 1.189 at 6, 1.413 at 9. This game binds neither that function nor the
+  device volume's, so the earlier fix (leave the device tuning to the game) had nothing to pass on.
+- `volume.c` `auto_for_game` turns the mode on for a game that binds neither, once its sink is added. The emulator's call is a stub.
+- At level 5 that is 12% only, so the game's `game.cfg` also has `volume=150`. Above 100 the loudest passages can be cut off.
+  **(not heard on the console yet)**
+
+### The menu's own movies (2026-12-24)
+
+- They are the default again: with them the console ran for over an hour without a crash, and a new game got past the difficulty in
+  the emulator at 6126 MB. A file `blackmenu` puts the black clips in their place (10 MB for a decoder, not 80).
+
+## Mewgenics: told 7900 (2026-12-19)
+
+Title 04009b802881a000. The game has no table of heaps. It takes one heap of what it is told less 2048 MB. The loader's own
+choice was 5618 MB, which gave a heap of 3570 MB and left 2451 MB unused; the game ended with 2168-0002. With `told` 7900 the
+heap is 5852 MB and 169 MB are left. The console's log of that run goes on for six minutes with no crash report after it. The
+file is in the game's profile in `prepare.py`. Nothing in the loader was changed for it.

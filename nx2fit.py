@@ -34,7 +34,11 @@ def files_of(toc):
     """path -> (package index, file index): a later package's file in place of an earlier one's"""
     sb, pk, dirs, files, ch = toc
     out = {}
-    for k, p in enumerate(pk):
+    order = list(enumerate(pk))
+    # Metroid Prime 4 Edition ships its own program before the shared data.
+    if pk and pk[0]['title'] == 0x040019a01e2f2001:
+        order.sort(key=lambda item: not (item[1]['kind'] == 0 and item[1]['title'] == 0x040019a01e2f2000))
+    for k, p in order:
         listed = []
         nup.walk(dirs, files, ch, p['root'], '', listed)
         for path, i in listed: out[path] = (k, i)

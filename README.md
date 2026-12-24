@@ -38,6 +38,8 @@ every game started with nx2-flow's game loader.
 | Mario Kart World 1.8.0 | `0400c3f00006e000` | **Plays.** Grand Prix tested on the console. | root heap patch, eight memory tables, `texhalf`, `lend`, `nofit` |
 | Nintendo Switch Sports Resort 1.1.0 | `04008e001f098000` | **Plays.** Intro with sound, menu and sports tested on the console with HDR active. | memory table, `texhalf`, `lend`, `nofit`, `streamout` |
 | Metroid Prime 4: Beyond | `010019a01e2f2000` | **Plays, as the Switch 1 version.** The NUP tried holds only the Switch 1 program. It runs through the console's own Switch 1 support code (`compat`), after 2 to 3 minutes of black screen at the start. | `compat`, `nowait` |
+| Metroid Prime 4: Beyond – Nintendo Switch 2 Edition 1.1.0 | `040019a01e2f2001` | **Plays** with [nx2-flow `civ7-2026-12-24`](https://github.com/superzeldalink/nx2-flow/releases/tag/civ7-2026-12-24) or later: over an hour on the console without a crash, mostly at 120 pictures a second. Single late pictures remain where movies open. | `pakheaders`, `bounce`, `nowait`, `nowatch`, `volume=150` in `game.cfg` |
+| Mewgenics | `04009b802881a000` | **Runs** with more memory than the loader gives it by itself; the logged run is six minutes long. | `told` (7900), `nowait`, `nowatch` |
 
 ### Display and memory
 

@@ -287,6 +287,14 @@ RECIPES = {
         table=dict(told=8632, sizes={'Actor': 402432, 'ActorInstanceHeap': 387072, 'MountRomCache': 8192}),
         proven=True,
         files={'texhalf': b'512 release two=512\n', 'lend': b'', 'nofit': b''}),
+    # Metroid Prime 4: Beyond, Switch 2 Edition 1.1.0: what makes it start a new game in Civ VII's memory is in the loader (fit.c,
+    # mp4mem.c; docs/findings.md). These are the switches it was played with on the console (2026-12-24), less nohdr: HDR is asked
+    # for since. bounce wasn't the crash's fix; it stays because the working run had it.
+    '040019a01e2f2001': dict(files={'pakheaders': b'', 'bounce': b'', 'nowait': b'', 'nowatch': b'',
+                                    'game.cfg': b'start=loader\nvolume=150\n'}),
+    # Mewgenics: its heap is what it is told less 2048 MB. Told 5618 MB by the loader it had 3570 MB, left 2451 MB unused and ended
+    # with 2168-0002. Told 7900 it has 5852 MB, 169 MB are left, and it ran for the six minutes of the log (console, 2026-12-19).
+    '04009b802881a000': dict(files={'told': b'7900', 'nowait': b'', 'nowatch': b''}),
 }
 
 
@@ -308,6 +316,8 @@ class Game:
         if self._main: return self._main
         st = os.stat(self.path)
         key = '%d %d' % (st.st_size, int(st.st_mtime))
+        if self.title == '040019a01e2f2001':
+            key += ' exefs:%d' % self.paths['exefs/main'][1]
         note, image_path = os.path.join(self.cache, 'main.json'), os.path.join(self.cache, 'main.img')
         if os.path.exists(note) and os.path.exists(image_path):
             n = json.load(open(note))
