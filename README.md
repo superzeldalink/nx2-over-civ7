@@ -36,7 +36,7 @@ every game started with nx2-flow's game loader.
 | Nintendo Switch 2 Welcome Tour | `040057c02159a000` | **Plays.** HDR confirmed by the tester. The noise-level demo works with the console's microphone (nx2-flow `civ7-2026-12-13`). | a patch that draws at 1920×1080, `mic` |
 | Splatoon Raiders | `0400380020056000` | **Plays** with the game loader of nx2-flow `civ7-2026-12-16` or later; the tester reports the ground drawn right and the game playing well. Textures of 512 pixels and more are shown at a quarter of their side. Memory was measured on the opening scenes only. | memory table, `texhalf` (`512 release two=512`), `lend`, `nofit` |
 | Mario Kart World 1.8.0 | `0400c3f00006e000` | **Plays.** Grand Prix tested on the console. | root heap patch, eight memory tables, `texhalf`, `lend`, `nofit` |
-| Nintendo Switch Sports Resort 1.1.0 | `04008e001f098000` | **Plays.** Intro with sound, menu and sports tested on the console with HDR active. | memory table, `texhalf`, `lend`, `nofit`, `streamout` |
+| Nintendo Switch Sports Resort 1.1.0 | `04008e001f098000` | **Plays.** Intro with sound, menu and sports tested on the console with HDR active. Multiplayer also works in table mode. | memory table, IPS, `texhalf`, `lend`, `nofit`, `streamout` |
 | Metroid Prime 4: Beyond | `010019a01e2f2000` | **Plays, as the Switch 1 version.** The NUP tried holds only the Switch 1 program. It runs through the console's own Switch 1 support code (`compat`), after 2 to 3 minutes of black screen at the start. | `compat`, `nowait` |
 | Metroid Prime 4: Beyond – Nintendo Switch 2 Edition 1.1.0 | `040019a01e2f2001` | **Plays** with [nx2-flow `civ7-2026-12-24`](https://github.com/superzeldalink/nx2-flow/releases/tag/civ7-2026-12-24) or later: over an hour on the console without a crash, mostly at 120 pictures a second. Single late pictures remain where movies open. | `pakheaders`, `bounce`, `nowait`, `nowatch`, `volume=150` in `game.cfg` |
 | Mewgenics | `04009b802881a000` | **Runs** with more memory than the loader gives it by itself; the logged run is six minutes long. | `told` (7900), `nowait`, `nowatch` |
@@ -81,6 +81,11 @@ all eight variants from your dump. Sports needs enough texture memory to load th
 and cameras while the intro plays. Its profile also leaves room outside the heap for HDR and
 uses `streamout` for movie audio. Remove an old per-game `nohdr` file if you want HDR.
 
+The Sports profile also removes the game's TV requirement for two players or more, so that they can play
+in table mode. Table tennis and basketball were played that way on the console; the other sports weren't
+tried. Each player still needs the controllers the sport asks for. To get the game's own rule back,
+delete `exefs_patches/3941550A42845731651BCD05EDBB47031FFCCA26.ips` from its folder on the card.
+
 **GameShare** remains unavailable over Civ VII. Starting local GameShare can close Bananza.
 
 The switch files are explained in nx2-flow's [Files in a game's folder](https://github.com/superzeldalink/nx2-flow/blob/nx2-over-civ7/docs/wiki/Game-folder-files.md).
@@ -108,10 +113,10 @@ The switch files are explained in nx2-flow's [Files in a game's folder](https://
 
    It writes `sd/nx2-flow/<title id>/` for each game. Copy those folders to `/nx2-flow/` on the card. Without
    `--no-emulator` it also runs each game's start-up code in a CPU emulator to read figures off it (this needs Python's
-    `unicorn`). The game is only read, never run natively. **Ocarina of Time needs the ZBIC
-    helper even with `--no-emulator`** to check the game code. Before running `prepare.py`
-    for OoT or using the optional emulator with ZBIC-compressed games such as Sports,
-    install `zstd` and build the helper with the
+    `unicorn`). The game is only read, never run natively. **Ocarina of Time and
+    Nintendo Switch Sports Resort need the ZBIC helper even with `--no-emulator`** to check
+    the game code. Before running `prepare.py` for them, or using the optional emulator with
+    other ZBIC-compressed games, install `zstd` and build the helper with the
     nx2-flow fork checked out at `nx2-flow/`:
 
     ```

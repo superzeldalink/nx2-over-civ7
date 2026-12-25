@@ -66,4 +66,6 @@ On the card for the host title: `/kaihen/contents/0100c3601518c000/exefs/main.np
 | volume logging and boost | no | compiles; signatures read from the SDK |
 | Metroid Prime 4 Edition: new game over Civ VII | yes, over an hour in one run | yes, to the start of play |
 | Mewgenics: `told` 7900 | yes, a run of six minutes | no |
+| Sports Resort: multiplayer in table mode | yes, table tennis and basketball | code only: words checked by the loader's own reader |
+| Sports Resort: `told` 6190 | yes (user), no log of it | no |
 | menu rows | no | rendered on the PC (`out/preview/90–94`) |

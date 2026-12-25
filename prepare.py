@@ -261,7 +261,18 @@ RECIPES = {
         build='3941550A42845731651BCD05EDBB47031FFCCA26',
         # Leave space for the menu players and cameras, and 192 MiB more outside
         # the heap than in the first HDR trial. Movie audio uses SDK AudioOut.
-        table=dict(told=6446, sizes={'TextureHeap': 1931264, 'GameGraphics': 2009088}),
+        # 2026-12-26 (console): the game closed in the scene after the second match; after the first one that scene had left
+        # the process 30 MB. Told of 256 MB less (6446 -> 6190): ModuleSystem never wrote its last 425 MB in that run.
+        table=dict(told=6190, sizes={'TextureHeap': 1931264, 'GameGraphics': 2009088}),
+        # Multiplayer in table mode. The game locks sports for two players or more, or asks for the TV mode, while the
+        # console isn't on a TV; the number of controllers is still checked.
+        words=[(0x36b92c4, 0x37000148, 0x1400000a, 'sport select: not locked for two players or more off the TV'),
+               (0x31b1a00, 0xb001aea8, 0x52800020, 'the TV rule: no TV needed (as in the staff credits)'),
+               (0x31b1a04, 0x91052108, 0xd65f03c0, 'the same: return'),
+               (0x335f0c4, 0xb94f9d08, 0x2a1f03e8, 'the TV rule of the other play mode: no TV needed'),
+               (0x335d400, 0x34fff940, 0x17ffffca, 'the same at the start of the TV notice'),
+               (0x453b18, 0x34ffe560, 0x17ffff2b, 'the same in its third copy'),
+               (0x4037e0, 0x34000100, 0x14000008, 'the same in the watch during play')],
         proven=True,
         files={'texhalf': b'512 release two=512\n', 'lend': b'', 'nofit': b'', 'streamout': b''}),
     '0400380020056000': dict(   # Splatoon Raiders

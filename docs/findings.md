@@ -1139,3 +1139,32 @@ Title 04009b802881a000. The game has no table of heaps. It takes one heap of wha
 choice was 5618 MB, which gave a heap of 3570 MB and left 2451 MB unused; the game ended with 2168-0002. With `told` 7900 the
 heap is 5852 MB and 169 MB are left. The console's log of that run goes on for six minutes with no crash report after it. The
 file is in the game's profile in `prepare.py`. Nothing in the loader was changed for it.
+
+## Nintendo Switch Sports Resort: multiplayer in table mode, and the memory after a match (2026-12-26)
+
+Title 04008e001f098000, version 1.1.0, build 3941550A. Both changes are in the game's profile in `prepare.py`. Nothing in the
+loader was changed for them.
+
+### Multiplayer in table mode
+
+- With two players or more and the console not on a TV, the game locks the sports it doesn't mark for table mode
+  (`IsPlayTableMode`), in the sport select (36b92c4). The change leaves them open.
+- The rule "this sport needs a TV" stands in four places: 335f020, 335d2d0 (the start of the TV notice), 403640 (the watch during
+  play) and 453ad0. All four ask 31b1a00 first, whether the scene is the staff credits, and need no TV if it is. It now always
+  says yes. Nothing else calls it.
+- Another play mode has its own TV rule in the same four functions (335f0c4, 335d400, 453b18, 4037e0). What that mode is isn't
+  known. Its rule is off too.
+- Seven words in all. The resolution, the performance mode and the check of the controllers are left alone: each player still
+  needs the controllers the sport asks for.
+- The console played table tennis and basketball this way. Putting the console on a TV, or taking it off, during a match was not
+  traced and not tried.
+
+### The memory after a match
+
+- The first session in table mode ended about 3 seconds into the scene after the second match. After the first match, the same scene
+  had left the process 30 MB.
+- 1219 MB were mapped outside the heap by then, while ModuleSystem had never written the last 425 MB of its heap.
+- `told` went from 6446 to 6190: the heap is 256 MB smaller, the process has 256 MB more. The table of heaps is the same.
+- Its table lists 235 MB as `AnnaReserve`. That name isn't in the game's program, and the heap was never seen in the console's lists.
+- The tester reports that the game holds now. There is no log of that session, so the memory left with 6190 was not measured.
+- Too little memory is the likely cause, **not a proven one**: the log shows no refused request, and there was no crash report.
