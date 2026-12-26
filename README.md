@@ -99,7 +99,8 @@ The switch files are explained in nx2-flow's [Files in a game's folder](https://
    - the empty `.stub` files in `kaihen/contents/0100c3601518c000/homebrew/`
    - `kaihen/contents/0400000000000837/homebrew/all.stub`
 
-   Then restart the console.
+   Then restart the console. If you installed the release of 2026-12-12, update it: with that one, pressing R in a
+   running Switch 1 game could lock the whole console at the next controller screen.
 2. **nx2-flow:** download the zip from the [nx2-flow fork's release](https://github.com/superzeldalink/nx2-flow/releases)
    and copy its contents to the root of the SD card (`switch/nx2-flow/` and `nx2-flow/`), as with nx2-flow's own release
    ([Installation guide](https://github.com/superzeldalink/nx2-flow/blob/nx2-over-civ7/docs/wiki/Installation.md)). Put your
@@ -122,13 +123,18 @@ The switch files are explained in nx2-flow's [Files in a game's folder](https://
     ```
     gcc -O2 -Iemu/stubs -Inx2-flow/loader/runtime zbic2zstd.c -o zbic2zstd
     ```
-4. **Start:** start Civ VII holding R. The homebrew menu opens in its place. Start nx2-flow, then the game.
+4. **Start:** close any running game, then start Civ VII and keep holding R until the homebrew menu opens in its place.
+   Letting go earlier starts Civ VII itself. Start nx2-flow, then the game.
 
-   **Start games with the game loader, not through LayeredFS.** Over Civ VII a game plays only when it starts with
-   nx2-flow's game loader (straight from its NUP file). nx2-flow starts NUP files through LayeredFS by default, so set
-   **Settings > Start games** to *With the game loader* (or, for one game, **Y > Start**). If the menu asks **Unpack it
+   **Start Switch 2 games with the game loader, not through LayeredFS.** Over Civ VII a Switch 2 game plays only when it
+   starts with nx2-flow's game loader (straight from its NUP file). This is the default since nx2-flow `civ7-2026-12-24`;
+   if you changed it, set **Settings > Start games** back to *With the game loader* (or, for one game, **Y > Start**). If the menu asks **Unpack it
    for LayeredFS?**, press **B**: that start unpacks the NUP into a folder and deletes the NUP file afterwards, and the
    game won't play over Civ VII.
+5. **Switch 1 games (NSP, XCI)** start through LayeredFS, in Civ VII's place, and need no folder from `prepare.py`. They need
+   nx2-flow and kaiHEN of 2026-12-26 or later and your console's own `prod.keys` in `/switch/`. Only one has been tried, Nidhogg 2 (64-bit).
+   Afterwards open nx2-flow once, close it, and open the homebrew menu again before a Switch 2 game. The steps are in
+   [Switch 1 games over Civ VII](https://github.com/superzeldalink/nx2-flow/blob/nx2-over-civ7/docs/wiki/Compatibility-and-LayeredFS.md#switch-1-games-over-civ-vii).
 
 The game's log, crash report and heap measurements are written to `/nx2-flow/<title id>/` on the card. With those copied
 back to `logs/nx2-flow/<title id>/`, `prepare.py` uses the measurements to fit the next memory table.

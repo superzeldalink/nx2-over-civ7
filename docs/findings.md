@@ -1168,3 +1168,28 @@ loader was changed for them.
 - Its table lists 235 MB as `AnnaReserve`. That name isn't in the game's program, and the heap was never seen in the console's lists.
 - The tester reports that the game holds now. There is no log of that session, so the memory left with 6190 was not measured.
 - Too little memory is the likely cause, **not a proven one**: the log shows no refused request, and there was no crash report.
+
+## Switch 1 games (NSP, XCI) over Civ VII, and a console lock (2026-12-26)
+
+The game loader reads only NUP files and doesn't bring the console's Switch 1 support code, so NSP and XCI files go
+through LayeredFS: the menu unpacks them and the console starts Civ VII with the game's files. Upstream's menu never used
+Civ VII as a donor (`never_donors`, at a user's request). This fork's menu does since nx2-flow `civ7-2026-12-26`.
+
+Tried on the console with one game, Nidhogg 2 (`0100c8700b0b6000`, 64-bit):
+
+- **Saves.** The stand-in module serves them from the card. Civ VII's saves were left as they were (`layered-log.txt`).
+  Without `standin.nso`, or for a 32-bit game, the menu swaps the saves instead.
+- **Language.** The game came up in Japanese, the console's language. kaiHEN doesn't patch a file served from `exefs/`, so
+  the menu writes a copy of the game's `sdk` in which `nn::oe::GetDesiredLanguage` returns the chosen code, English by
+  default. A game that asks for the language another way, or keeps it in its save, isn't changed. Nor is a 32-bit game.
+- **Put back.** Once the menu couldn't put Civ VII's own folder back. The same message comes up on a PC when files are
+  copied into `kaihen/contents/0100c3601518c000/` while the game is in its place. The menu merges such files now.
+- **Lock.** The whole console locked when the controller screen opened for the second time. In the source: HEN armed for an
+  R launch whenever R was pressed, also in a running game, and then kept Loader parked. The controller screen asks for
+  L + R. The next applet waited for Loader, HEN asked PM about the running game, and PM was busy starting that applet.
+  Malev's commit 41b199f (Olmectron/kaihen) describes and fixes this; it is ported to this fork. The user reports the
+  lock is gone. No log shows the cause: HEN's log says nothing about R.
+
+Since then R must be held until the homebrew menu appears, and does nothing while a game runs.
+
+Not checked: 32-bit games, other 64-bit games, games with their own `exefs.nsp`.

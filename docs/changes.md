@@ -30,6 +30,9 @@ Build: `cd nx2-flow/loader && DEVKITPRO=/opt/devkitpro python3 tools/build_loade
   memory", **"Volume boost"** and **"Automatic changes"** (state, on/off = `<folder>/noauto`, X = try again); a game's options
   show **"Automatic changes — Read (A)"** first when `<folder>/notice.txt` is there, opened in the log viewer (X clears it). The
   Advanced list shows five rows at a time.
+- `source/lfs/` (2026-12-26): Civ VII may be the title a LayeredFS game runs in place of (`lfs_donor.h`); a 64-bit Switch 1 game is
+  told the language chosen for it, English unless changed, through a copy of its `sdk` (`lfs_lang.h`); files written into the
+  title's folder while a game was in its place no longer stop the menu from putting that folder back (`lfs_run.c`).
 - `preview/main.cpp`: screens 90–94 for the above (`make preview HOSTCXX="g++ -pthread" PYTHON=python3`; the link needs
   `-pthread` on this PC).
 
@@ -46,6 +49,7 @@ Build: `cd nx2-flow/menu && make DEVKITPRO=/opt/devkitpro PYTHON=python3` → `o
 | `layeredfs/` (`codefs_mount.cpp`, `signed_policy.*`, …) | an R launch takes a checked `main.npdm` (same ACID/ACI0 as the game's) and reads only `/kaihen/contents/<id>/homebrew/` (`main.npdm`, `<module>.stub`; `main.stub` serves hbloader as main too); `prepareCodeFsCompanionMount` for the companion system title (`all.stub`), which turned out to free nothing; `/kaihen/layeredfs/r-launch.txt` (the code mounts and files of each R launch). Built with `-Os` for the resident's size limit |
 | `ro/source/spare_code.cpp` | RO commands 65020 ProtectSpareCode and 65021 WriteSpareCode |
 | `layeredfs/codefs_sysres*`, `codefs_mount.cpp`, `codefs_runtime.cpp` (23e59c7, 2026-12-12) | `/kaihen/contents/<id>/sysres` (a figure of MB): the title's own `main.npdm` is served with that system resource size (the word at 0x14), no edited copy needed. The resident's mount-time objects at -Os to fit 0x8000 (32136 bytes). Host tests: codefs-sysres-test, codefs-mount-test. Proven on the console 2026-12-12 18:36 (24 MB) |
+| `hen/source/` (`game_arm.*`, `layeredfs_controller.cpp`, `server.cpp`) (2026-12-26) | Loader is held only while R is held and no application runs, and PM isn't asked about the last game meanwhile (port of upstream 41b199f by Malev) |
 | install | replace `/kaihen/bin/hen/main` (and `/kaihen/bin/ro/main` for RO), then start HEN again. Originals: `kaihen-original/` (no original RO there) |
 
 On the card for the host title: `/kaihen/contents/0100c3601518c000/exefs/main.npdm` (system resource 24 MB) and
@@ -68,4 +72,8 @@ On the card for the host title: `/kaihen/contents/0100c3601518c000/exefs/main.np
 | Mewgenics: `told` 7900 | yes, a run of six minutes | no |
 | Sports Resort: multiplayer in table mode | yes, table tennis and basketball | code only: words checked by the loader's own reader |
 | Sports Resort: `told` 6190 | yes (user), no log of it | no |
+| Switch 1 game (Nidhogg 2, 64-bit) through LayeredFS in place of Civ VII | yes, one game | no |
+| Language of a LayeredFS game, `sdk` copy | the game started with it (log); the language on screen not confirmed | the copy checked on two real `sdk` files |
+| Putting the title's folder back after files were written into it | normal put back only | yes, six cases |
+| HEN: no lock at the second controller dialog | yes (user), no log that shows the cause | host tests, which don't cover this |
 | menu rows | no | rendered on the PC (`out/preview/90–94`) |
