@@ -1082,11 +1082,11 @@ ended at the same point:
   the game doesn't check it: it writes to address 0x1000 and on.
 - With 8428 MB the same build goes past this point and on to the start of play.
 
-**What was changed** (nx2-flow `civ7-2026-12-24`):
+**What was changed** (nx2-flow `civ7-2026-12-24`; the PAK row in `civ7-2026-12-27`):
 
 | Change | Where | Effect |
 | --- | --- | --- |
-| 384 MB of each PAK kept in memory, not 512 | `fit.c`, the word at 8eb108 (52a40008 to 52a30008) | the PAK caches take 2,424,402 KB, not 2,650,495: about 220 MB less |
+| 256 MB of each PAK kept in memory, not 512 (384 until 2026-12-27) | `fit.c`, the word at 8eb108 (52a40008 to 52a20008) | the PAK caches take 1,788,582 KB, not 2,650,495: about 840 MB less (384 MB each: 2,424,402 KB) |
 | Spare pages when the heap is full | `mp4mem.c`, the allocator's table of functions at 1779648 | about 130 MB; the table of owners at 183c2f0 is replaced by one for every address |
 | The queue with room for 3 entries | `fit.c`, hooks at 19dc4c and 19dcdc | the fourth entry (19dca0, 19dd30) is no longer written over the next record; a full queue is tried again |
 | The Edition's own program over the shared data | `game.c`, `nx2fit.py` | the Switch 2 program is started, not the Switch one |
@@ -1114,10 +1114,27 @@ Both console runs passed the old crash point and were at 120 pictures a second a
 - HDR: the console runs above had `nohdr`, so the loader didn't ask for HDR. `nohdr` was taken out of the
   profile afterwards (2026-12-24); the tester played with HDR on the console and said it seems good.
 - The offsets are for 1.1.0. Another version gets none of the code changes.
-- One tester played it on one console. The longest logged run is a little over an hour, with no crash. The whole game wasn't checked.
+- One tester played it on one console. The longest logged run is a little over an hour. It ended in the soft lock below. The whole game wasn't checked.
 
 **Tried, and not the cause:** reads through a buffer (`bounce`), and 60 pictures a second. The 60 limit also halved the
 movies to 30 pictures a second; it was taken out. Without it every movie runs at its own 60.
+
+### The soft lock at a movie (2026-12-27)
+
+- Changed in nx2-flow `civ7-2026-12-27`. After some 70 minutes on the console the game asked for the movie 441e4fa93be91c8d 632988479250b29c. The movie never began, and the
+  game went on drawing at 60 pictures a second, waiting for it.
+- Cause: each movie takes one piece of 0x9384000 bytes (147.5 MB; 80 MB of it are the decoder's transfer memory). The heap had no free
+  piece of that size, and the 131 MB of spare pages are too few for it (`NO ROOM` in the log). The game doesn't check the answer.
+- `mp4mem.c` now keeps the pieces the first two movies were given and gives them to the next ones. If something else finds no room in
+  the heap or the spare pages, a piece that no movie is using goes back to the heap. Off with `watch`.
+- `fit.c` keeps 256 MB of each PAK, not 384, and deletes the earlier version's patch, which was of the same word.
+- Drawbacks: up to 295 MB are held between movies, and the game reads the card more. The cost in play wasn't measured.
+- Emulator, new game to the first area: six movies, no request without room. Large pieces took 5192 MB of 6045 at the most
+  (measured with `watch`). A run with a heap of 5338 MB, 788 MB less than on the console, went as far as the opening;
+  with 5108 MB the game ran out after the title screen, both movies' pieces being in use.
+- On the PC, `mp4mem.c` itself against a small heap that is broken up: before the change the next movie finds no room, with it the
+  movie gets its piece. Idle pieces go back when asked for; two million random steps gave no overlap and lost nothing.
+- **Not run on the console yet**, and the movie it stopped at wasn't reached in the emulator.
 
 ### Its volume (2026-12-24)
 

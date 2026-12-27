@@ -19,7 +19,7 @@
 | `loader.c` | changed | nothing of the C library on a game thread when a mapping is refused (the fix for the "out of memory" ends) |
 | `log.c` | changed | `heap-less` / `heap-first` written from the loader's own thread; the `running` breadcrumb `<folder>/nowait` (19:41): a thread that logs doesn't wait for the card. |
 | `gl2.c` | changed | the volume wrappers bound for a Switch 2 game |
-| `mp4mem.c`, `nx2_menu_black.h` | new (nx2-flow `civ7-2026-12-24`) | Metroid Prime 4 Edition 1.1.0: spare pages when the game's heap is full; black clips in place of the main menu's movies (with `blackmenu`). The rest of its changes: findings.md, "a new game in Civ VII's memory" |
+| `mp4mem.c`, `nx2_menu_black.h` | new (nx2-flow `civ7-2026-12-24`) | Metroid Prime 4 Edition 1.1.0: spare pages when the game's heap is full; two movies' pieces kept for the next movies (`civ7-2026-12-27`); black clips in place of the main menu's movies (with `blackmenu`). The rest of its changes: findings.md, "a new game in Civ VII's memory" |
 | `merge.c`, `whole.c`, `nvnwatch.c`, `nx2.h` | changed | modules in the spare block; textures ≥ 4 MB logged with their maker; declarations |
 
 Build: `cd nx2-flow/loader && DEVKITPRO=/opt/devkitpro python3 tools/build_loader.py` → `out/nx2-game.nro`.
@@ -69,6 +69,7 @@ On the card for the host title: `/kaihen/contents/0100c3601518c000/exefs/main.np
 | first table by rule, Unity rules | no | yes: same bytes as `prepare.py` (`owntest.py`) |
 | volume logging and boost | no | compiles; signatures read from the SDK |
 | Metroid Prime 4 Edition: new game over Civ VII | yes, over an hour in one run | yes, to the start of play |
+| Metroid Prime 4 Edition: movies' pieces kept, 256 MB of each PAK | no | yes, new game to the first area |
 | Mewgenics: `told` 7900 | yes, a run of six minutes | no |
 | Sports Resort: multiplayer in table mode | yes, table tennis and basketball | code only: words checked by the loader's own reader |
 | Sports Resort: `told` 6190 | yes (user), no log of it | no |
