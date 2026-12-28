@@ -1210,3 +1210,48 @@ Tried on the console with one game, Nidhogg 2 (`0100c8700b0b6000`, 64-bit):
 Since then R must be held until the homebrew menu appears, and does nothing while a game runs.
 
 Not checked: 32-bit games, other 64-bit games, games with their own `exefs.nsp`.
+
+## Stellar Blade in Civ VII's memory (2026-12-28)
+
+`0400341027e14000`, build 7DD1A600, Unreal 4.26. It has no table of heaps: FMallocBinned3 maps the game's memory page by page.
+What it may use is what it is told of less 4 MB (main+df26800; what is left at df26fd8, mapped and empty at df26fe0). When that
+is used up the game ends itself. Over Civ VII the kernel has 5869 MB for it at the start, so it is told of 5850. Told of 8992
+alone, it ran out as well: the game has to take less.
+
+**In the loader** (`sbmem.c`):
+
+- 394 MB of the loader's spare pages are lent to the game's allocator (table of functions at main+d779bb8), for pieces over 128 KB.
+  Pieces the graphics code asks for, or aligned to 4 KB and more, stay the game's own.
+- A thread sets `r.Streaming.MaxTempMemoryAllowed` (pointer at main+eb316d8) from the memory that is left: 100 MB with 650 MB left
+  and more, nothing at 450 MB. While it stays shut, 4 MB go through after ten seconds if more than 350 MB are left.
+
+**In the patch** (`prepare.py`, 25 words):
+
+| Change | Saves | Seen |
+| --- | --- | --- |
+| Reflection probes 64, not 128 (an array of 1170 faces, RGBA16F) | 154 MB, by its size | drawn right, by the tester |
+| Sky light's cubemaps 256, not 1024: three of 65 MB | about 185 MB, by their size | the large ones are gone from the log |
+| Virtual-texture pools of half the size | about 62 MB, by their size | not measured |
+| Distance-field atlas 256 deep, not 1024 | 192 MB, by its size | 64 MB in the log |
+| Pools for textures 300 MB, meshes 200, idle render targets 200; no extra for cutscenes | not measured one by one | |
+| The streamer keeps to its limits in a loading screen, and lets no load through for free | what the thread above needs to work | fast travel no longer ends the game |
+
+How it failed on the way, each time for lack of memory:
+
+- City to ship: 385 MB were taken within about a second, 269 MB of them textures. In a loading screen the streamer ignored its limits.
+- Ship to wasteland: 64 MB asked for in one piece with 55 MB left. The game's own way of ending hung on a black screen.
+- The menu, opened in the wasteland: it took the 235 MB there were.
+
+The probes' data is stored for 128. The upload (main+972cea0) copies level by level, so it starts at level 1 of the data and puts
+level n at n - 1, and the check of the stored size (main+ac92678) compares with twice the array's. `adhoc/stellar/uploadtest.py`
+runs that code in Unicorn: 48 faces and levels right as built, 42 with the change.
+
+**Not checked:**
+
+- The last session was the tester's, handheld, and there is no log of it: how much memory was left isn't known.
+- It ran with `sbmem` set to `watch` and `debug` on. The loader was the one of 2026-12-26 with these changes; since then the
+  logging was put behind `watch` alone, and nx2-flow's change of 2026-12-27 for Metroid Prime 4 came in. That build hasn't run on the console.
+- Docked play, the rest of the game, and any other build of it. The patch applies to 7DD1A600 only.
+- Textures can look soft right after a place is loaded.
+- A reflection-slot count below the 194 a level needs only made the array grow again: left alone.
+- The 290 MB of the graphics memory limit ("remote memory") that stay unused can't be taken: it is a limit, not memory.
