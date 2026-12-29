@@ -303,6 +303,39 @@ RECIPES = {
     # for since. bounce wasn't the crash's fix; it stays because the working run had it.
     '040019a01e2f2001': dict(files={'pakheaders': b'', 'bounce': b'', 'nowait': b'', 'nowatch': b'',
                                     'game.cfg': b'start=loader\nvolume=150\n'}),
+    '0400341027e14000': dict(   # Stellar Blade
+        build='7DD1A600B0D3D1A623D1F77C44EB8F25',
+        # Unreal 4.26: no table of heaps. It maps its memory page by page and ends itself when what it was told of, less 4 MB,
+        # is used up. Told of 5850 MB, about all the kernel has for it here. The rest is in the loader (sbmem.c): spare pages lent
+        # to it, and its textures held back as memory runs low. docs/findings.md has what each change saves.
+        # 2026-12-28 (console): plays; the city, the ship, the wasteland, fights, a quest, the menu, a change of costume (the tester).
+        words=[(0x444a7dc, 0x5280bb94, 0x52802594, 'texture pool: 300 MB, not 1500'),
+               (0x444a7f4, 0x5280ed88, 0x52802588, 'the same, not 1900'),
+               (0x444a830, 0x5280bb94, 0x52802594, 'the same, not 1500'),
+               (0x444a838, 0x5280bb94, 0x52802594, 'the same, not 1500'),
+               (0x444aa04, 0x52802594, 0x52801914, 'mesh pool: 200 MB, not 300'),
+               (0x87ebdb8, 0x52803202, 0x52801902, 'render targets kept for later: 200 MB, not 400'),
+               (0x972d404, 0x2a1f03f4, 0x52a00194, 'reflection probes: the upload starts after the 128 level of the data'),
+               (0x972d40c, 0x2a1f03fb, 0x5280003b, 'the same: from level 1'),
+               (0x972d750, 0x2a1b03e5, 0x51000765, 'the same: level n goes to level n - 1 (unlock)'),
+               (0x972d7a4, 0x2a1b03e5, 0x51000765, 'the same (lock)'),
+               (0xa8ce194, 0xb944ed08, 0x52802008, "sky light's cubemaps: 256 at the most, not 1024"),
+               (0xa8ee25c, 0x52808002, 0x52802002, 'distance-field atlas: 256 deep, not 1024'),
+               (0xa8ee38c, 0x52808002, 0x52802002, 'the same (the two must be equal)'),
+               (0xac92678, 0x6b08029f, 0x6b08069f, "reflection probes: the data's size is twice the array's"),
+               (0xac9bdc8, 0x52801002, 0x52800802, 'reflection probes: 64, not 128'),
+               (0xb3401fc, 0x7a40b924, 0x7a5fb924, 'texture streamer: no load that is let through whatever is left'),
+               (0xb3592ac, 0xb9800108, 0x52802588, 'texture pool: 300 MB (settings)'),
+               (0xb35a0c0, 0xb8685aa8, 0x52802588, 'the same'),
+               (0xb35a0ec, 0xb8685aa8, 0x52801908, 'mesh pool: 200 MB (settings)'),
+               (0xb35a334, 0xb94002a8, 0x52802588, 'texture pool: 300 MB (settings)'),
+               (0xb35a34c, 0xb94002a8, 0x52801908, 'mesh pool: 200 MB (settings)'),
+               (0xb35aafc, 0x37000074, 0xd503201f, 'texture streamer: its limits hold in a loading screen too'),
+               (0xb422550, 0x540000e1, 0xd503201f, 'virtual textures: the scale below is used for every pool'),
+               (0xdd31030, 0x00000001, 0x00000000, 'no extra memory for textures in cutscenes (data)'),
+               (0xdd36db4, 0x3f800000, 0x3f000000, 'virtual textures: pools of half the size (data)')],
+        proven=True,
+        files={'told': b'5850'}),
     # Mewgenics: its heap is what it is told less 2048 MB. Told 5618 MB by the loader it had 3570 MB, left 2451 MB unused and ended
     # with 2168-0002. Told 7900 it has 5852 MB, 169 MB are left, and it ran for the six minutes of the log (console, 2026-12-19).
     '04009b802881a000': dict(files={'told': b'7900', 'nowait': b'', 'nowatch': b''}),
@@ -515,6 +548,24 @@ def plan_heaps(g, plan, tables, a):
         if not os.path.isdir(recipe['mods_tree']): raise SystemExit('the folder of files for mods/ is not there: %s (%s)' % (recipe['mods_tree'], recipe.get('mods_tree_how', '')))
         plan.trees.append((recipe['mods_tree'], 'mods'))
         plan.say('mods/ gets the files of %s as they are (%s)' % (recipe['mods_tree'], recipe.get('mods_tree_how', '')))
+
+
+# ---------------------------------------------------------------- words of the code and nothing else
+def plan_words(g, plan, recipe):
+    """a game with no table of heaps whose memory is cut by words of its program (RECIPES: build, words, files)"""
+    image, build, text, image_path = g.main()
+    if recipe['build'] != build:
+        plan.unknown.append('what the console measured is of build %s, this is %s: nothing is made' % (recipe['build'][:8], build[:8]))
+        return
+    wrong = [at for at, old, new, what in recipe['words'] if struct.unpack_from('<I', image, at)[0] != old]
+    if wrong:
+        plan.unknown.append('%d words are not those the change was made for (the first at main+%x): nothing is made' % (len(wrong), wrong[0]))
+        return
+    for at, old, new, what in recipe['words']: plan.say('main+%-7x %08x -> %08x   %s' % (at, old, new, what))
+    plan.files['exefs_patches/%s.ips' % build] = ips.build([(at, struct.pack('<I', new)) for at, old, new, what in recipe['words']])
+    plan.trial_patches = not recipe.get('proven')
+    plan.checks.append(('ips', 'exefs_patches', [(at, old, new) for at, old, new, what in recipe['words']]))
+    for n, body in recipe.get('files', {}).items(): plan.files[n] = body
 
 
 # ---------------------------------------------------------------- Unity, its sound and its movies
@@ -782,16 +833,18 @@ def check(g, plan, folder, a, work):
     for c in plan.checks:
         if c[0] == 'ips':
             _, sub, words = c
+            # (the loader changes a program's data too: a word there is checked against the whole image, not the code alone)
+            end = text if all(at < text for at, old, new in words) else len(image)
             path = os.path.join(folder, *sub.split('/'), build + '.ips')
             hunks = ips_hunks(open(path, 'rb').read())
             got = {}
             for at, body in hunks:
                 for k in range(0, len(body), 4): got[at + k] = struct.unpack_from('<I', body, k)[0]
             want = dict((at, new) for at, old, new in words if old != new)
-            wrong = [at for at, old, new in words if struct.unpack_from('<I', image, at)[0] != old or at >= text or at % 4]
+            wrong = [at for at, old, new in words if struct.unpack_from('<I', image, at)[0] != old or at + 4 > end or at % 4]
             if got != want or wrong: bad.append('%s: the file\'s words are not those meant (%d of %d, %d not as the game has them)' % (sub, len(got), len(want), len(wrong)))
             else:
-                changed = loader_reads(os.path.join(folder, *sub.split('/')), build, image_path, text, work)
+                changed = loader_reads(os.path.join(folder, *sub.split('/')), build, image_path, end, work)
                 if changed is None: good.append('%s: %d words, each where the game has the word expected (the loader\'s own reader was not run: no gcc)' % (sub, len(want)))
                 elif sorted(changed) != sorted(want): bad.append('%s: the loader\'s reader changes %d words, not the %d meant' % (sub, len(changed), len(want)))
                 else: good.append('%s: %d words, each where the game has the word expected; the loader\'s own reader changes exactly those' % (sub, len(want)))
@@ -869,6 +922,9 @@ def main():
         print('\n%s\n  game %s, %d files; its folder: %s' % (os.path.basename(path), g.title, len(g.paths), folder))
         tables = [p for p in g.paths if p.startswith('romfs/System/HeapSize/') and p.endswith('.HeapDef.byml.zs')]
         if tables: plan_heaps(g, plan, tables, a)
+        elif RECIPES.get(g.title, {}).get('words'):
+            plan.kind = 'words of its code'
+            plan_words(g, plan, RECIPES[g.title])
         elif 'romfs/boot.nbinit' in g.paths and b'bezel' in g.read('romfs/boot.nbinit'): plan_bezel(g, plan, a)
         elif any(p.startswith('romfs/Data/') for p in g.paths) and b'UnityPlayer' in g.main()[0] or b'FMOD Ounce Output' in g.main()[0]: plan_unity(g, plan, a)
         if not tables and not plan.files and RECIPES.get(g.title, {}).get('files') and not RECIPES[g.title].get('build'):
