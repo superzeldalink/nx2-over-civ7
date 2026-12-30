@@ -73,6 +73,7 @@ On the card for the host title: `/kaihen/contents/0100c3601518c000/exefs/main.np
 | Metroid Prime 4 Edition: movies' pieces kept, 256 MB of each PAK | no | yes, new game to the first area |
 | Stellar Blade: `sbmem.c` and 25 words | yes, one longer session (the tester; no log of it) | allocator and valve tests; the probe upload in Unicorn |
 | Mewgenics: `told` 7900 | yes, a run of six minutes | no |
+| Breath of the Wild 1.9.0: heap 8920 to 6126 MB, main cache 3610 to 816 MB | yes (user), no log of it | yes, start only: past the refused heap, over 1,600 pictures |
 | Sports Resort: multiplayer in table mode | yes, table tennis and basketball | code only: words checked by the loader's own reader |
 | Sports Resort: `told` 6190 | yes (user), no log of it | no |
 | Switch 1 game (Nidhogg 2, 64-bit) through LayeredFS in place of Civ VII | yes, one game | no |

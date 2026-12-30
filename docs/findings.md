@@ -1255,3 +1255,29 @@ runs that code in Unicorn: 48 faces and levels right as built, 42 with the chang
 - Textures can look soft right after a place is loaded.
 - A reflection-slot count below the 194 a level needs only made the array grow again: left alone.
 - The 290 MB of the graphics memory limit ("remote memory") that stay unused can't be taken: it is a limit, not memory.
+
+## The Legend of Zelda: Breath of the Wild, Switch 2 Edition 1.9.0: sizes in its code (2026-12-31)
+
+`04007ef00011e001`, main `417ADA05F4C747CD9A2B408FF581A526`. Two starts on the console ended with 2168-0002 before the first
+picture. The log's last line is the cause: `SetHeapSize 22d800000 (8920 MB)`, refused with 10801. The process had 6190 MB for
+the game, and the game was told of 6126.
+
+Tears of the Kingdom's way doesn't carry over. That game takes what it is told less a fixed part, and has a table of heaps in
+its files. This one has no such table and asks for 8920 MB whatever it is told. Its sizes are constants in main:
+
+| Where | What | Its own | Now |
+|---|---|---|---|
+| `main+1220`, `+1224` | the heap it asks for (nninitStartup) | 8920 MB | 6126 MB |
+| `main+8f9194`, `+8f919c` | root heap (nnMain): the heap less 64 MB | 8856 MB | 6062 MB |
+| `main+f5363c` | one block for the cache of main resources; 30 MB more with a flag | 3610 MB | 816 MB |
+
+The other large areas were left as they are: 1102 and 675 MB for two more resource caches, 996 MB for a fixed heap with 792 MB
+of texture work in it, 528 MB for placed objects, 268 MB for movies. The main cache gives all 2794 MB.
+
+The game turns the console's auto tune mode for the output volume on by itself (`main+bc3338`), as Tears of the Kingdom does.
+
+Seen: in the emulator with the console's memory the 6126 MB are given (67 MB of the process stay free) and the game draws, over
+1,600 pictures in about two minutes. The tester then reports that it works on the console. There is no log of that run.
+
+Not checked: how full the 816 MB get, and so the busiest places, the DLC and long sessions. If something fails for lack of
+memory there, the other areas in the list are the next to take from.

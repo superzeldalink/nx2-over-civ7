@@ -339,6 +339,17 @@ RECIPES = {
     # Mewgenics: its heap is what it is told less 2048 MB. Told 5618 MB by the loader it had 3570 MB, left 2451 MB unused and ended
     # with 2168-0002. Told 7900 it has 5852 MB, 169 MB are left, and it ran for the six minutes of the log (console, 2026-12-19).
     '04009b802881a000': dict(files={'told': b'7900', 'nowait': b'', 'nowatch': b''}),
+    # The Legend of Zelda: Breath of the Wild, Switch 2 Edition 1.9.0: no table of heaps, the sizes are in its code, and it asks for
+    # 8920 MB whatever it is told (refused here: 2168-0002 before the first picture). Its heap is made 6126 MB, what the loader tells by
+    # itself, and all of the cut comes out of the cache of its main resources (docs/findings.md). Works on the console (the tester, 2026-12-31).
+    '04007ef00011e001': dict(
+        build='417ADA05F4C747CD9A2B408FF581A526', proven=True,
+        words=[(0x1220, 0xd2a5b000, 0xd2afdc00, 'the heap asked for: 8920 to 6126 MiB'),
+               (0x1224, 0xf2c00040, 0xf2c00020, 'the same: its upper half'),
+               (0x8f9194, 0xd2a53008, 0xd2af5c08, 'root heap: 8856 to 6062 MiB (the heap less 64)'),
+               (0x8f919c, 0xf2c00048, 0xf2c00028, 'the same: its upper half'),
+               (0xf5363c, 0x52bc340b, 0x52a6600b, 'cache of main resources: 3610 to 816 MiB')],
+        files={'told': b'6126'}),
 }
 
 
