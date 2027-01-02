@@ -1269,15 +1269,39 @@ its files. This one has no such table and asks for 8920 MB whatever it is told. 
 |---|---|---|---|
 | `main+1220`, `+1224` | the heap it asks for (nninitStartup) | 8920 MB | 6126 MB |
 | `main+8f9194`, `+8f919c` | root heap (nnMain): the heap less 64 MB | 8856 MB | 6062 MB |
-| `main+f5363c` | one block for the cache of main resources; 30 MB more with a flag | 3610 MB | 816 MB |
+| `main+f5363c` | the texture store, one block (`CompactedHeap(Main)`); 30 MB more with a flag | 3610 MB | 1406 MB |
+| `main+f53698` | large resources (`ForResourceL`) | 1102 MB | 882 MB |
+| `main+f5369c` | small resources (`ForResourceS`) | 675 MB | 490 MB |
+| `main+13ed38c` | placed objects (`PlacementMgr`) | 528 MB | 343 MB |
 
-The other large areas were left as they are: 1102 and 675 MB for two more resource caches, 996 MB for a fixed heap with 792 MB
-of texture work in it, 528 MB for placed objects, 268 MB for movies. The main cache gives all 2794 MB.
+The last three sizes are the game's own: its code has them for another mode. Left as they are: 996 MB for a fixed heap with
+792 MB of texture work in it, and 268 MB for movies.
 
 The game turns the console's auto tune mode for the output volume on by itself (`main+bc3338`), as Tears of the Kingdom does.
 
 Seen: in the emulator with the console's memory the 6126 MB are given (67 MB of the process stay free) and the game draws, over
 1,600 pictures in about two minutes. The tester then reports that it works on the console. There is no log of that run.
 
-Not checked: how full the 816 MB get, and so the busiest places, the DLC and long sessions. If something fails for lack of
-memory there, the other areas in the list are the next to take from.
+**The first sizes were wrong.** At first the texture store gave all 2794 MB and had 816 MB left. On the console textures went
+flat after a blood moon and the game crashed some time later (the tester; the log ends at 60 pictures a second with no error).
+`main+f5363c` was taken for a cache of resources, but the block is handed to the texture manager (`main+11c9b84`). Measured in
+the emulator, in the opening's first room:
+
+| Free, MB (least seen) | First sizes | Now |
+|---|---|---|
+| texture store | 177 of 815 | 957 of 1405 |
+| large resources | 365 of 1101 | 145 of 881 |
+| small resources | 602 of 675 | 426 of 490 |
+| placed objects | 505 of 528 | 336 of 343 |
+
+The runs ended at slightly different moments in that room, so the two columns don't compare use exactly. With the first sizes the
+room took 638 MB of textures. That the store ran full explains the flat textures; that the crash has the same cause is
+likely, not proven. The loader logs the room in these heaps as `[bwmem]` now (`bwmem.c`), when it changed.
+
+`main+13ed38c` is past 16 MB: its patch must be IPS32 (`ips.py` does that by itself). A plain IPS file cuts the address to
+`main+3ed38c` and overwrites other code.
+
+Not run on a console with these sizes. Of two emulator runs one went into the room, and one stayed on the white picture before it
+for some four minutes until it was stopped; the cause isn't known. The emulator's software renderer ends as the first 3D place appears, with the first sizes
+too, so the open world, a blood moon and the DLC aren't checked. Large resources are the tightest area now. The game's files also
+have smaller textures (`.Tex`, 2.6 GB) beside those it uses here (`.TexH`, 8.3 GB): a way left if 1406 MB are still too few.
